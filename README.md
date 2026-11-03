@@ -21,7 +21,7 @@ The first release is a private MVP for testing whether learners can move from a 
 
 ## Current state
 
-The Django API and Next.js web app have been scaffolded. PostgreSQL, authentication, and domain APIs are the next implementation task.
+The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, and a protected current-user endpoint. Initial learning-domain models are the next implementation task.
 
 ## Local development
 
@@ -29,6 +29,7 @@ The Django API and Next.js web app have been scaffolded. PostgreSQL, authenticat
 
 - Python 3.13+ for the API
 - Node.js 22+ for the web app
+- PostgreSQL 17+ when running the API outside Docker
 - Docker Desktop (optional, to run both services together)
 
 ### Run with Docker
@@ -39,17 +40,21 @@ From the repository root:
 docker compose up --build
 ```
 
-The web app is available at [http://localhost:3000](http://localhost:3000) and the API health endpoint is at [http://localhost:8000/api/health/](http://localhost:8000/api/health/). Stop the services with `Ctrl-C`.
+The web app is available at [http://localhost:3000](http://localhost:3000) and the API health endpoint is at [http://localhost:8000/api/health/](http://localhost:8000/api/health/). PostgreSQL data is retained in the `postgres_data` Docker volume. Stop the services with `Ctrl-C`.
 
 ### Run without Docker
 
-In one terminal, install the API dependencies and start Django:
+Create a PostgreSQL database and user matching `backend/.env.example`. In one terminal, install the API dependencies, load the environment, and start Django:
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+set -a
+source .env
+set +a
 python manage.py migrate
 python manage.py runserver
 ```
@@ -62,7 +67,34 @@ npm install
 npm run dev
 ```
 
-Copy `backend/.env.example` to `backend/.env` and `frontend/.env.local.example` to `frontend/.env.local` when local configuration is needed. The initial health endpoint intentionally has no database dependency; PostgreSQL setup is planned for backlog item 2.
+Copy `frontend/.env.local.example` to `frontend/.env.local` when local frontend configuration is needed.
+
+### Authentication API
+
+All account routes are versioned under `/api/v1/`:
+
+- `POST /api/v1/auth/register/` creates an account with `email`, `password`, and optional `first_name` and `last_name` fields.
+- `POST /api/v1/auth/token/` accepts `email` and `password` and returns access and refresh JWTs.
+- `POST /api/v1/auth/token/refresh/` exchanges a refresh JWT for a new access JWT.
+- `GET /api/v1/me/` returns the signed-in user's account; `PATCH` updates their first or last name.
+
+Send the access token as `Authorization: Bearer <token>`. API failures use one envelope:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed.",
+    "details": {}
+  }
+}
+```
+
+Run the backend tests against PostgreSQL with:
+
+```bash
+docker compose exec backend python manage.py test
+```
 
 ## Working principles
 
