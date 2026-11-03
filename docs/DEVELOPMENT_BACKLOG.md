@@ -16,7 +16,8 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 2. Configure PostgreSQL, authentication and API structure
 
-**Status:** To do  
+**Status:** Done
+
 **Deliverable:** Connect persistent storage and establish the first authenticated API endpoints.
 
 **Acceptance criteria:** Database migrations run from a clean setup; a signed-in user can access only their own protected API data; API errors use a consistent shape.
