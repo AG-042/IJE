@@ -8,7 +8,8 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 1. Create Django and Next.js projects
 
-**Status:** To do  
+**Status:** Done
+
 **Deliverable:** Create separate backend and frontend applications with local development instructions.
 
 **Acceptance criteria:** Both apps start locally and provide a basic health or landing route; repository structure and environment setup are documented.
