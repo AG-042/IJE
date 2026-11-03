@@ -21,7 +21,48 @@ The first release is a private MVP for testing whether learners can move from a 
 
 ## Current state
 
-Planning and backlog creation are complete. Application development has not started. The planned stack is Django, Next.js, and PostgreSQL; those choices can be revisited before implementation.
+The Django API and Next.js web app have been scaffolded. PostgreSQL, authentication, and domain APIs are the next implementation task.
+
+## Local development
+
+### Prerequisites
+
+- Python 3.13+ for the API
+- Node.js 22+ for the web app
+- Docker Desktop (optional, to run both services together)
+
+### Run with Docker
+
+From the repository root:
+
+```bash
+docker compose up --build
+```
+
+The web app is available at [http://localhost:3000](http://localhost:3000) and the API health endpoint is at [http://localhost:8000/api/health/](http://localhost:8000/api/health/). Stop the services with `Ctrl-C`.
+
+### Run without Docker
+
+In one terminal, install the API dependencies and start Django:
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+In a second terminal, install and start the web app:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.local.example` to `frontend/.env.local` when local configuration is needed. The initial health endpoint intentionally has no database dependency; PostgreSQL setup is planned for backlog item 2.
 
 ## Working principles
 
