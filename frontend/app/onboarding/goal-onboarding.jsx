@@ -6,11 +6,21 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, ArrowUpRightIcon, CaretDownIcon, CheckIcon, PencilSimpleIcon, XIcon } from "../components/icons";
 
 import IjeCompanion from "../components/ije-companion";
-import { FOLLOW_UP_QUESTIONS, getNextOnboardingStep } from "./question-provider";
+import { getNextOnboardingStep } from "./question-provider";
 
 const MIN_GOAL_LENGTH = 15;
 const MAX_GOAL_LENGTH = 600;
 const MAX_ANSWER_LENGTH = 1000;
+
+const INTERPRETATION_FIELDS = [
+  { key: "desiredOutcome", label: "Desired outcome", multiline: true, required: true },
+  { key: "skillArea", label: "Skill area", required: true },
+  { key: "startingPoint", label: "Starting point", multiline: true },
+  { key: "timeAvailable", label: "Time available" },
+  { key: "preferredApproach", label: "Preferred approach", multiline: true },
+  { key: "constraints", label: "Constraints", multiline: true },
+  { key: "deadline", label: "Deadline", type: "date" },
+];
 
 function validateGoal(value) {
   const length = value.trim().length;
@@ -112,6 +122,7 @@ export default function GoalOnboarding({
   const [goal, setGoal] = useState("");
   const [goalError, setGoalError] = useState("");
   const [responses, setResponses] = useState([]);
+  const [interpretation, setInterpretation] = useState(null);
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [answerDraft, setAnswerDraft] = useState("");
   const [selectedOption, setSelectedOption] = useState("");
@@ -121,6 +132,8 @@ export default function GoalOnboarding({
   const [requestError, setRequestError] = useState("");
   const [reviewOpen, setReviewOpen] = useState(false);
   const [editContext, setEditContext] = useState(null);
+  const [interpretationEdit, setInterpretationEdit] = useState(null);
+  const [interpretationError, setInterpretationError] = useState("");
   const [readyNotice, setReadyNotice] = useState(false);
 
   const goalRef = useRef(null);
@@ -129,6 +142,8 @@ export default function GoalOnboarding({
   const questionHeadingRef = useRef(null);
   const reviewButtonRef = useRef(null);
   const reviewCloseRef = useRef(null);
+  const interpretationInputRef = useRef(null);
+  const lastRequestRef = useRef(null);
 
   const isBusy = status === "loading" || status === "retrying";
   const stage = status === "complete" ? 3 : goal ? 2 : 1;
@@ -142,19 +157,31 @@ export default function GoalOnboarding({
     if (customMode) answerRef.current?.focus();
   }, [customMode]);
 
+  useEffect(() => {
+    if (interpretationEdit) interpretationInputRef.current?.focus();
+  }, [interpretationEdit]);
+
   async function runRequest(request, retrying = false) {
+    const exactRequest = {
+      goal: request.goal,
+      responses: request.responses,
+      currentStep: request.currentStep ?? request.responses.length,
+    };
+    lastRequestRef.current = exactRequest;
     setRequestError("");
     setStatus(retrying ? "retrying" : "loading");
 
     try {
-      const result = await questionProvider({
-        goal: request.goal,
-        responses: request.responses,
-        currentStep: request.responses.length,
-      });
+      const result = await questionProvider(exactRequest);
+      const applicableKeys = result.applicableResponseKeys;
+      const applicableResponses = Array.isArray(applicableKeys)
+        ? exactRequest.responses.filter((response) => applicableKeys.includes(response.questionKey))
+        : exactRequest.responses;
 
-      setGoal(request.goal);
-      setResponses(request.responses);
+      setGoal(exactRequest.goal);
+      setGoalDraft(exactRequest.goal);
+      setResponses(applicableResponses);
+      setInterpretation(result.interpretation);
 
       if (result.type === "question") {
         setCurrentQuestion(result.question);
@@ -167,8 +194,8 @@ export default function GoalOnboarding({
 
       setCurrentQuestion(null);
       setStatus("complete");
-    } catch {
-      setRequestError("That thought got away from us. Your answer is still right here.");
+    } catch (error) {
+      setRequestError(error?.message || "That thought got away from us. Your answer is still right here.");
       setStatus("failed");
     }
   }
@@ -186,7 +213,7 @@ export default function GoalOnboarding({
     const submittedGoal = goalDraft.trim();
     setGoalError("");
     setGoal(submittedGoal);
-    runRequest({ goal: submittedGoal, responses: [] });
+    runRequest({ goal: submittedGoal, responses: [], currentStep: 0 });
   }
 
   function selectOption(option) {
@@ -209,6 +236,7 @@ export default function GoalOnboarding({
       question: currentQuestion.prompt,
       answer: answerDraft.trim(),
       choice: selectedOption || null,
+      questionDefinition: currentQuestion,
     };
   }
 
@@ -222,16 +250,12 @@ export default function GoalOnboarding({
     }
 
     setAnswerError("");
-    runRequest({ goal, responses: [...responses, buildCurrentResponse()] });
+    const nextResponses = [...responses, buildCurrentResponse()];
+    runRequest({ goal, responses: nextResponses, currentStep: nextResponses.length });
   }
 
   function handleRetry() {
-    if (currentQuestion) {
-      runRequest({ goal, responses: [...responses, buildCurrentResponse()] }, true);
-      return;
-    }
-
-    runRequest({ goal: goalDraft.trim(), responses: [] }, true);
+    if (lastRequestRef.current) runRequest(lastRequestRef.current, true);
   }
 
   function beginGoalEdit() {
@@ -244,12 +268,17 @@ export default function GoalOnboarding({
   }
 
   function beginResponseEdit(response) {
-    const question = FOLLOW_UP_QUESTIONS.find((item) => item.key === response.questionKey);
+    const question = response.questionDefinition || {
+      key: response.questionKey,
+      prompt: response.question,
+      hint: "Update this answer in your own words.",
+      options: [],
+    };
     setAnswerDraft(response.answer);
     setSelectedOption(response.choice || "");
     setCustomMode(!response.choice);
     setAnswerError("");
-    setEditContext({ type: "response", question, response, draft: { answerDraft, selectedOption, customMode } });
+    setEditContext({ type: "response", question, response, draft: { answerDraft, selectedOption, customMode }, returnStatus: status });
     setReadyNotice(false);
     setReviewOpen(false);
   }
@@ -263,8 +292,9 @@ export default function GoalOnboarding({
       return;
     }
 
-    setGoal(goalDraft.trim());
+    const editedGoal = goalDraft.trim();
     setEditContext(null);
+    runRequest({ goal: editedGoal, responses, currentStep: responses.length });
   }
 
   function saveResponseEdit(event) {
@@ -275,14 +305,19 @@ export default function GoalOnboarding({
       return;
     }
 
-    setResponses((items) =>
-      items.map((item) =>
-        item.questionKey === editContext.response.questionKey
-          ? { ...item, answer: answerDraft.trim(), choice: selectedOption || null }
-          : item,
-      ),
+    const updatedResponses = responses.map((item) =>
+      item.questionKey === editContext.response.questionKey
+        ? { ...item, answer: answerDraft.trim(), choice: selectedOption || null }
+        : item,
     );
+    const shouldReinterpret = editContext.returnStatus === "complete";
     finishEdit();
+
+    if (shouldReinterpret) {
+      runRequest({ goal, responses: updatedResponses, currentStep: updatedResponses.length });
+    } else {
+      setResponses(updatedResponses);
+    }
   }
 
   function cancelEdit() {
@@ -303,6 +338,40 @@ export default function GoalOnboarding({
   function closeReview() {
     setReviewOpen(false);
     reviewButtonRef.current?.focus();
+  }
+
+  function beginInterpretationEdit(field) {
+    const value = field.key === "constraints"
+      ? (interpretation.constraints || []).join("\n")
+      : interpretation[field.key] || "";
+    setInterpretationError("");
+    setInterpretationEdit({ ...field, value });
+    setReadyNotice(false);
+  }
+
+  function saveInterpretationEdit(event) {
+    event.preventDefault();
+    const value = interpretationEdit.value.trim();
+
+    if (interpretationEdit.required && !value) {
+      setInterpretationError(`${interpretationEdit.label} can’t be empty.`);
+      return;
+    }
+
+    setInterpretation((current) => ({
+      ...current,
+      [interpretationEdit.key]: interpretationEdit.key === "constraints"
+        ? interpretationEdit.value.split("\n").map((item) => item.trim()).filter(Boolean)
+        : value || null,
+    }));
+    setInterpretationEdit(null);
+    setInterpretationError("");
+  }
+
+  function displayInterpretationValue(field) {
+    const value = interpretation?.[field.key];
+    if (field.key === "constraints") return value?.length ? value.join("; ") : "Not specified";
+    return value || "Not specified";
   }
 
   const expression = isBusy
@@ -473,20 +542,62 @@ export default function GoalOnboarding({
             <IjeCompanion expression="excited" />
             <p className="prompt-kicker">Ready when you are</p>
             <h1 id="summary-title" ref={completionRef} tabIndex={-1}>Your game plan has a direction.</h1>
-            <p className="question-hint">Here’s the starting point we shaped together.</p>
-            <dl className="playful-summary">
-              <div>
+            <p className="question-hint">Here’s how IJE understands your goal. Tune anything that doesn’t sound like you.</p>
+            <dl className="playful-summary interpretation-summary">
+              <div className="summary-goal-row">
                 <dt>Your spark</dt>
                 <dd>{goal}</dd>
                 <button type="button" onClick={beginGoalEdit} aria-label="Edit your spark"><PencilSimpleIcon size={16} aria-hidden="true" /> Edit</button>
               </div>
-              {responses.map((response) => (
-                <div key={response.questionKey}>
-                  <dt>{response.questionKey === "starting_point" ? "Starting from" : "Your rhythm"}</dt>
-                  <dd>{response.answer}</dd>
-                  <button type="button" onClick={() => beginResponseEdit(response)} aria-label={`Edit ${response.questionKey === "starting_point" ? "starting point" : "learning rhythm"}`}><PencilSimpleIcon size={16} aria-hidden="true" /> Edit</button>
+              {interpretation ? INTERPRETATION_FIELDS.map((field) => (
+                <div key={field.key} className={interpretationEdit?.key === field.key ? "summary-editing" : undefined}>
+                  <dt>{field.label}</dt>
+                  {interpretationEdit?.key === field.key ? (
+                    <dd>
+                      <form className="interpretation-edit-form" onSubmit={saveInterpretationEdit} noValidate>
+                        <label className="sr-only" htmlFor={`interpretation-${field.key}`}>Edit {field.label}</label>
+                        {field.multiline ? (
+                          <textarea
+                            id={`interpretation-${field.key}`}
+                            ref={interpretationInputRef}
+                            rows={3}
+                            maxLength={MAX_ANSWER_LENGTH}
+                            value={interpretationEdit.value}
+                            onChange={(event) => {
+                              setInterpretationEdit((current) => ({ ...current, value: event.target.value }));
+                              setInterpretationError("");
+                            }}
+                            aria-invalid={Boolean(interpretationError)}
+                          />
+                        ) : (
+                          <input
+                            id={`interpretation-${field.key}`}
+                            ref={interpretationInputRef}
+                            type={field.type || "text"}
+                            maxLength={MAX_ANSWER_LENGTH}
+                            value={interpretationEdit.value}
+                            onChange={(event) => {
+                              setInterpretationEdit((current) => ({ ...current, value: event.target.value }));
+                              setInterpretationError("");
+                            }}
+                            aria-invalid={Boolean(interpretationError)}
+                          />
+                        )}
+                        {interpretationError ? <p className="field-error" role="alert">{interpretationError}</p> : null}
+                        <div className="interpretation-edit-actions">
+                          <button type="button" onClick={() => setInterpretationEdit(null)}>Cancel</button>
+                          <button type="submit">Save</button>
+                        </div>
+                      </form>
+                    </dd>
+                  ) : (
+                    <>
+                      <dd>{displayInterpretationValue(field)}</dd>
+                      <button type="button" onClick={() => beginInterpretationEdit(field)} aria-label={`Edit ${field.label}`}><PencilSimpleIcon size={16} aria-hidden="true" /> Edit</button>
+                    </>
+                  )}
                 </div>
-              ))}
+              )) : null}
             </dl>
             <button
               className="game-plan-button"

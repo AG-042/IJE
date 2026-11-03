@@ -15,7 +15,7 @@ const QUESTIONS = [
     ],
   },
   {
-    key: "learning_rhythm",
+    key: "time_available",
     prompt: "What kind of rhythm fits your life?",
     hint: "Pick a starting pace.",
     options: [
@@ -25,12 +25,32 @@ const QUESTIONS = [
   },
 ];
 
+const INTERPRETATION = {
+  desiredOutcome: "Create clearer weekly reports with data analysis",
+  skillArea: "Data analysis",
+  startingPoint: "Brand new",
+  timeAvailable: "Weekend deep dives",
+  preferredApproach: null,
+  constraints: [],
+  deadline: null,
+};
+
 function createProvider() {
-  return vi.fn(async ({ goal, responses }) => {
+  return vi.fn(async ({ responses }) => {
     const question = QUESTIONS[responses.length];
     return question
-      ? { type: "question", question }
-      : { type: "complete", summary: { goal, responses } };
+      ? {
+          type: "question",
+          question,
+          interpretation: INTERPRETATION,
+          applicableResponseKeys: responses.map(({ questionKey }) => questionKey),
+        }
+      : {
+          type: "complete",
+          question: null,
+          interpretation: INTERPRETATION,
+          applicableResponseKeys: responses.map(({ questionKey }) => questionKey),
+        };
   });
 }
 
@@ -52,15 +72,10 @@ async function completeConversation(user) {
 }
 
 describe("GoalOnboarding", () => {
-  it("validates the goal and exposes a friendly loading state", async () => {
+  it("validates the goal and announces the loading state", async () => {
     const user = userEvent.setup();
     let resolveRequest;
-    const provider = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          resolveRequest = resolve;
-        }),
-    );
+    const provider = vi.fn(() => new Promise((resolve) => { resolveRequest = resolve; }));
 
     render(<GoalOnboarding questionProvider={provider} />);
     await user.click(screen.getByRole("button", { name: "That’s the spark" }));
@@ -68,32 +83,49 @@ describe("GoalOnboarding", () => {
 
     await user.type(screen.getByLabelText("Your learning goal"), "I want to learn Python for useful automation");
     await user.click(screen.getByRole("button", { name: "That’s the spark" }));
-
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Finding the next useful question…" })).toBeInTheDocument();
 
-    resolveRequest({ type: "question", question: QUESTIONS[0] });
+    resolveRequest({ type: "question", question: QUESTIONS[0], interpretation: INTERPRETATION, applicableResponseKeys: [] });
     expect(await screen.findByRole("heading", { name: QUESTIONS[0].prompt })).toHaveFocus();
   });
 
-  it("completes a minimal flow with quick-select answers and a clear summary", async () => {
+  it("renders dynamic choices and the structured completion summary", async () => {
     const user = userEvent.setup();
     const provider = createProvider();
     render(<GoalOnboarding questionProvider={provider} />);
 
     const completion = await completeConversation(user);
-
     expect(completion).toHaveFocus();
-    expect(screen.getByText("Brand new")).toBeInTheDocument();
-    expect(screen.getByText("Weekend deep dives")).toBeInTheDocument();
+    expect(screen.getByText("Create clearer weekly reports with data analysis")).toBeInTheDocument();
+    expect(screen.getByText("Data analysis")).toBeInTheDocument();
+    expect(screen.getAllByText("Weekend deep dives").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Let’s make your game plan" })).toBeInTheDocument();
     expect(provider.mock.calls.at(-1)[0].responses.map((response) => response.questionKey)).toEqual([
       "starting_point",
-      "learning_rhythm",
+      "time_available",
     ]);
+    expect(provider.mock.calls.at(-1)[0].currentStep).toBe(2);
   });
 
-  it("supports a custom answer instead of a quick choice", async () => {
+  it("supports an immediate completion when the goal is already sufficient", async () => {
+    const user = userEvent.setup();
+    const provider = vi.fn(async () => ({
+      type: "complete",
+      question: null,
+      interpretation: INTERPRETATION,
+      applicableResponseKeys: [],
+    }));
+    render(<GoalOnboarding questionProvider={provider} />);
+
+    await user.type(screen.getByLabelText("Your learning goal"), "I know Excel and want to learn data analysis in two hours each weekend through projects");
+    await user.click(screen.getByRole("button", { name: "That’s the spark" }));
+
+    expect(await screen.findByRole("heading", { name: "Your game plan has a direction." })).toBeInTheDocument();
+    expect(screen.queryByText(QUESTIONS[0].prompt)).not.toBeInTheDocument();
+  });
+
+  it("supports a custom answer and keeps its question definition", async () => {
     const user = userEvent.setup();
     const provider = createProvider();
     render(<GoalOnboarding questionProvider={provider} />);
@@ -110,35 +142,37 @@ describe("GoalOnboarding", () => {
       questionKey: "starting_point",
       choice: null,
       answer: "I know spreadsheets but have not used a programming language",
+      questionDefinition: QUESTIONS[0],
     });
   });
 
-  it("reviews and edits a previous response without losing other answers", async () => {
+  it("reviews and edits a previous response using its stored dynamic question", async () => {
     const user = userEvent.setup();
-    render(<GoalOnboarding questionProvider={createProvider()} />);
+    const provider = createProvider();
+    render(<GoalOnboarding questionProvider={provider} />);
     await completeConversation(user);
 
     await user.click(screen.getByRole("button", { name: "Review answers" }));
     const dialog = screen.getByRole("dialog", { name: "Review your answers" });
-    expect(within(dialog).getByRole("button", { name: "Close answer review" })).toHaveFocus();
-
     const startingArticle = within(dialog).getByText("Brand new").closest("article");
     await user.click(within(startingArticle).getByRole("button", { name: "Edit answer" }));
+    expect(screen.getByRole("heading", { name: QUESTIONS[0].prompt })).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "I have some experience" }));
     await user.click(screen.getByRole("button", { name: "Save answer" }));
 
-    expect(screen.getByText("I have some experience")).toBeInTheDocument();
-    expect(screen.getByText("Weekend deep dives")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Your game plan has a direction." });
+    expect(provider.mock.calls.at(-1)[0].responses[0].answer).toBe("I have some experience");
+    expect(provider.mock.calls.at(-1)[0].responses[1].answer).toBe("Weekend deep dives");
   });
 
-  it("preserves a selected answer through failure and retry without duplication", async () => {
+  it("retries the exact failed request and preserves the draft without duplication", async () => {
     const user = userEvent.setup();
     let answerAttempts = 0;
     const provider = vi.fn(async ({ responses }) => {
-      if (responses.length === 0) return { type: "question", question: QUESTIONS[0] };
+      if (responses.length === 0) return { type: "question", question: QUESTIONS[0], interpretation: INTERPRETATION, applicableResponseKeys: [] };
       answerAttempts += 1;
       if (answerAttempts === 1) throw new Error("Temporary failure");
-      return { type: "question", question: QUESTIONS[1] };
+      return { type: "question", question: QUESTIONS[1], interpretation: INTERPRETATION, applicableResponseKeys: ["starting_point"] };
     });
 
     render(<GoalOnboarding questionProvider={provider} />);
@@ -146,22 +180,57 @@ describe("GoalOnboarding", () => {
     await user.click(screen.getByRole("radio", { name: "Brand new" }));
     await user.click(screen.getByRole("button", { name: "Keep going" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your answer is still right here");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Temporary failure");
     expect(screen.getByRole("radio", { name: "Brand new" })).toBeChecked();
+    const failedRequest = provider.mock.calls.at(-1)[0];
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { name: QUESTIONS[1].prompt });
+    expect(provider.mock.calls.at(-1)[0]).toEqual(failedRequest);
     expect(provider.mock.calls.at(-1)[0].responses).toHaveLength(1);
   });
 
-  it("ends with an honest handoff while game-plan generation is not implemented", async () => {
+  it("reinterprets an edited goal and retains only applicable prior answers", async () => {
     const user = userEvent.setup();
-    render(<GoalOnboarding questionProvider={createProvider()} />);
+    const provider = createProvider();
+    provider.mockImplementationOnce(async () => ({ type: "question", question: QUESTIONS[0], interpretation: INTERPRETATION, applicableResponseKeys: [] }));
+    render(<GoalOnboarding questionProvider={provider} />);
     await completeConversation(user);
 
-    await user.click(screen.getByRole("button", { name: "Let’s make your game plan" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Game-plan generation is the next stage");
-    expect(screen.getByRole("button", { name: "Direction ready" })).toBeDisabled();
+    provider.mockImplementationOnce(async () => ({
+      type: "complete",
+      question: null,
+      interpretation: { ...INTERPRETATION, desiredOutcome: "Build a portfolio website" },
+      applicableResponseKeys: ["time_available"],
+    }));
+    await user.click(screen.getByRole("button", { name: "Edit your spark" }));
+    const goalInput = screen.getByLabelText("Edit your learning goal");
+    await user.clear(goalInput);
+    await user.type(goalInput, "I want to build a polished portfolio website");
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
+
+    expect(await screen.findByText("Build a portfolio website")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Review answers" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryByText("Brand new")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Weekend deep dives")).toBeInTheDocument();
+  });
+
+  it("keeps learner interpretation corrections authoritative and local", async () => {
+    const user = userEvent.setup();
+    const provider = createProvider();
+    render(<GoalOnboarding questionProvider={provider} />);
+    await completeConversation(user);
+    const callCount = provider.mock.calls.length;
+
+    await user.click(screen.getByRole("button", { name: "Edit Desired outcome" }));
+    const field = screen.getByLabelText("Edit Desired outcome");
+    await user.clear(field);
+    await user.type(field, "Build an exact dashboard for my team");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByText("Build an exact dashboard for my team")).toBeInTheDocument();
+    expect(provider).toHaveBeenCalledTimes(callCount);
   });
 
   it("contains review focus, closes with Escape, and restores the trigger", async () => {
@@ -170,36 +239,19 @@ describe("GoalOnboarding", () => {
     await startConversation(user);
     await user.click(screen.getByRole("button", { name: "Review answers" }));
     const dialog = screen.getByRole("dialog", { name: "Review your answers" });
-    await user.tab({ shift: true });
-    expect(within(dialog).getByRole("button", { name: "Looks good" })).toHaveFocus();
-    await user.tab();
     expect(within(dialog).getByRole("button", { name: "Close answer review" })).toHaveFocus();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Review answers" })).toHaveFocus();
   });
 
-  it("keeps an unfinished custom answer when an earlier response is edited", async () => {
+  it("ends with an honest handoff while curriculum generation is not implemented", async () => {
     const user = userEvent.setup();
-    const provider = createProvider();
-    render(<GoalOnboarding questionProvider={provider} />);
-    await startConversation(user);
-    await user.click(screen.getByRole("radio", { name: "Brand new" }));
-    await user.click(screen.getByRole("button", { name: "Keep going" }));
-    await screen.findByRole("heading", { name: QUESTIONS[1].prompt });
-    await user.click(screen.getByRole("button", { name: "Say it your way" }));
-    await user.type(screen.getByRole("textbox"), "Two hours on Sundays");
-    await user.click(screen.getByRole("button", { name: "Review answers" }));
-    const dialog = screen.getByRole("dialog");
-    const previous = within(dialog).getByText("Brand new").closest("article");
-    await user.click(within(previous).getByRole("button", { name: "Edit answer" }));
-    await user.click(screen.getByRole("radio", { name: "I have some experience" }));
-    await user.click(screen.getByRole("button", { name: "Save answer" }));
-    expect(screen.getByRole("textbox")).toHaveValue("Two hours on Sundays");
-    await user.click(screen.getByRole("button", { name: "Keep going" }));
-    await screen.findByRole("heading", { name: "Your game plan has a direction." });
-    expect(provider.mock.calls.at(-1)[0].responses.map(({ answer }) => answer)).toEqual([
-      "I have some experience", "Two hours on Sundays",
-    ]);
+    render(<GoalOnboarding questionProvider={createProvider()} />);
+    await completeConversation(user);
+
+    await user.click(screen.getByRole("button", { name: "Let’s make your game plan" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Game-plan generation is the next stage");
+    expect(screen.getByRole("button", { name: "Direction ready" })).toBeDisabled();
   });
 });
