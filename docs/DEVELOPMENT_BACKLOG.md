@@ -34,7 +34,8 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 4. Build the conversational goal-entry screen
 
-**Status:** To do  
+**Status:** Done
+
 **Deliverable:** Build the first screen for entering a learning goal and continuing the onboarding conversation.
 
 **Acceptance criteria:** A learner can enter and edit a goal; the interface displays follow-up questions and handles loading or failed responses without losing text.
