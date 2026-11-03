@@ -37,10 +37,12 @@ The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for p
 From the repository root:
 
 ```bash
+cp backend/.env.example backend/.env
+# Replace the example secret key and database password in backend/.env.
 docker compose up --build
 ```
 
-The web app is available at [http://localhost:3000](http://localhost:3000) and the API health endpoint is at [http://localhost:8000/api/health/](http://localhost:8000/api/health/). PostgreSQL data is retained in the `postgres_data` Docker volume. Stop the services with `Ctrl-C`.
+Docker Compose loads the Django and PostgreSQL configuration from `backend/.env`, while overriding `POSTGRES_HOST` to the Docker service name `db`. The web app is available at [http://localhost:3000](http://localhost:3000) and the API health endpoint is at [http://localhost:8000/api/health/](http://localhost:8000/api/health/). PostgreSQL data is retained in the `postgres_data` Docker volume. Stop the services with `Ctrl-C`.
 
 ### Run without Docker
 
