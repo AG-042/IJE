@@ -24,7 +24,8 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 3. Create initial database models
 
-**Status:** To do  
+**Status:** Done
+
 **Deliverable:** Model the learner, goals, onboarding, plans, activities, resources, conversations, exercises, submissions, feedback, and progress.
 
 **Acceptance criteria:** Models have clear ownership and relationships; migrations apply cleanly; versioned plans and learner progress can be represented without overwriting history.
