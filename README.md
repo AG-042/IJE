@@ -21,7 +21,7 @@ The first release is a private MVP for testing whether learners can move from a 
 
 ## Current state
 
-The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, and a protected current-user endpoint. Initial learning-domain models are the next implementation task.
+The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, and a protected current-user endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress.
 
 ## Local development
 
@@ -97,6 +97,18 @@ Run the backend tests against PostgreSQL with:
 ```bash
 docker compose exec backend python manage.py test
 ```
+
+### Learning data model
+
+The `learning` Django app separates the MVP domain into related model groups:
+
+- learner profiles, goals, and onboarding responses
+- curriculum plans with retained versions, milestones, activities, and verified resources
+- activity-scoped tutor conversations and messages
+- exercises, submissions, and retained feedback versions
+- per-activity progress, competencies, and linked competency evidence
+
+Learner-owned records carry an explicit account owner. Model validation prevents relationships from crossing learner accounts, and database constraints protect ordering, version numbers, attempts, scores, and progress ranges.
 
 ## Working principles
 
