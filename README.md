@@ -21,7 +21,7 @@ The first release is a private MVP for testing whether learners can move from a 
 
 ## Current state
 
-The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, and a protected current-user endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress.
+The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, and a protected current-user endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app now includes a public conversational goal-entry flow at `/onboarding`.
 
 ## Local development
 
@@ -70,6 +70,21 @@ npm run dev
 ```
 
 Copy `frontend/.env.local.example` to `frontend/.env.local` when local frontend configuration is needed.
+
+The Docker frontend installs dependencies from the lockfile at startup. After changing frontend dependencies, run `docker compose restart frontend` to refresh its separate `node_modules` volume. Docker also uses its own `.next` cache so host and container development servers do not overwrite each other's build output.
+
+### Goal onboarding
+
+Open [http://localhost:3000/onboarding](http://localhost:3000/onboarding) or start from the homepage goal input. The Creative Playground flow presents one question at a time, uses quick choices with custom-answer support, and ends with an editable summary after two deterministic follow-ups. Goals and answers remain in browser memory. The flow does not call an AI service or save learner data yet; interpretation and authenticated persistence are separate backlog tasks.
+
+Run the frontend checks with:
+
+```bash
+cd frontend
+npm run lint
+npm test
+npm run build
+```
 
 ### Authentication API
 
