@@ -58,7 +58,7 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 7. Define validated curriculum schemas
 
-**Status:** To do  
+**Status:** Done
 **Deliverable:** Define the required shape of a journey, milestones, activities, resource references, exercises, and expected evidence.
 
 **Acceptance criteria:** Generated plans pass schema and relationship checks before saving; invalid or incomplete plans surface a recoverable error.

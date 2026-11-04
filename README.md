@@ -17,6 +17,7 @@ The first release is a private MVP for testing whether learners can move from a 
 
 - [Product and MVP plan](docs/PRODUCT_PLAN.md) — product direction, scope, learning flow, architecture, quality standards, and rollout.
 - [Development backlog](docs/DEVELOPMENT_BACKLOG.md) — 18 MVP tasks with deliverables and acceptance criteria.
+- [Curriculum generation contract](docs/CURRICULUM_SCHEMA.md) — the validated journey, evidence, rubric, and resource-search schema used before persistence.
 - [GitHub project board](https://github.com/users/AG-042/projects/1/views/1) — live task status.
 
 ## Current state
