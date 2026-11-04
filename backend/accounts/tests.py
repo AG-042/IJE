@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from .google_auth import GoogleAuthenticationConfigurationError
 from .models import User
 
 
@@ -104,3 +107,96 @@ class AuthenticationApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["first_name"], "Updated")
         self.assertEqual(response.data["email"], self.user.email)
+
+    @patch("accounts.views.verify_google_credential")
+    def test_google_authentication_creates_and_returns_a_session(self, verify):
+        verify.return_value = {
+            "sub": "google-user-123",
+            "email": "google-learner@gmail.com",
+            "email_verified": True,
+            "given_name": "Google",
+            "family_name": "Learner",
+        }
+
+        response = self.client.post(
+            "/api/v1/auth/google/",
+            {"credential": "a" * 40},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+        user = User.objects.get(email="google-learner@gmail.com")
+        self.assertEqual(user.google_sub, "google-user-123")
+        self.assertFalse(user.has_usable_password())
+
+    @patch("accounts.views.verify_google_credential")
+    def test_google_authentication_reports_missing_server_configuration(self, verify):
+        verify.side_effect = GoogleAuthenticationConfigurationError(
+            "Google authentication is not configured."
+        )
+
+        response = self.client.post(
+            "/api/v1/auth/google/",
+            {"credential": "a" * 40},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(
+            response.data["error"]["code"],
+            "google_authentication_not_configured",
+        )
+
+    @patch("accounts.views.verify_google_credential")
+    def test_google_authentication_reuses_the_google_subject(self, verify):
+        verify.return_value = {
+            "sub": "google-user-456",
+            "email": "returning@gmail.com",
+            "email_verified": True,
+        }
+        first = self.client.post(
+            "/api/v1/auth/google/", {"credential": "a" * 40}, format="json"
+        )
+        second = self.client.post(
+            "/api/v1/auth/google/", {"credential": "b" * 40}, format="json"
+        )
+
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(User.objects.filter(google_sub="google-user-456").count(), 1)
+
+    @patch("accounts.views.verify_google_credential")
+    def test_google_can_link_an_authoritative_existing_email(self, verify):
+        verify.return_value = {
+            "sub": "google-existing",
+            "email": self.user.email,
+            "email_verified": True,
+            "hd": "example.com",
+        }
+
+        response = self.client.post(
+            "/api/v1/auth/google/", {"credential": "c" * 40}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.google_sub, "google-existing")
+
+    @patch("accounts.views.verify_google_credential")
+    def test_google_rejects_non_authoritative_existing_email_link(self, verify):
+        verify.return_value = {
+            "sub": "google-untrusted",
+            "email": self.user.email,
+            "email_verified": True,
+        }
+
+        response = self.client.post(
+            "/api/v1/auth/google/", {"credential": "d" * 40}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], "validation_error")
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.google_sub)

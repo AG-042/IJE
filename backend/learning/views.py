@@ -1,10 +1,16 @@
+from django.db import transaction
 from rest_framework import permissions, status
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .serializers import GoalInterpretationRequestSerializer
+from .models import Goal
+from .serializers import (
+    GoalInterpretationRequestSerializer,
+    OnboardingSessionSerializer,
+    serialize_onboarding_session,
+)
 from .services.goal_interpretation import (
     ProviderConfigurationError,
     ProviderOutputError,
@@ -62,3 +68,35 @@ class GoalInterpretationView(APIView):
             ) from error
 
         return Response(result.model_dump(mode="json"), status=status.HTTP_200_OK)
+
+
+class OnboardingSessionView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        goal = (
+            Goal.objects.filter(
+                learner=request.user,
+                status__in=(
+                    Goal.Status.DRAFT,
+                    Goal.Status.CLARIFYING,
+                    Goal.Status.READY,
+                ),
+            )
+            .prefetch_related("onboarding_responses")
+            .first()
+        )
+        if goal is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(serialize_onboarding_session(goal))
+
+    @transaction.atomic
+    def put(self, request):
+        serializer = OnboardingSessionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        goal, created = serializer.save_for_learner(request.user)
+        goal = Goal.objects.prefetch_related("onboarding_responses").get(pk=goal.pk)
+        return Response(
+            serialize_onboarding_session(goal),
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )

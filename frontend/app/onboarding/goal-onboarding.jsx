@@ -6,6 +6,10 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, ArrowUpRightIcon, CaretDownIcon, CheckIcon, PencilSimpleIcon, XIcon } from "../components/icons";
 
 import IjeCompanion from "../components/ije-companion";
+import AuthDialog from "./auth-dialog";
+import { getCurrentUser, signOut } from "./auth-client";
+import { clearBrowserDraft, loadBrowserDraft, saveBrowserDraft } from "./browser-draft";
+import { loadOnboardingSession, saveOnboardingSession } from "./onboarding-session-provider";
 import { getNextOnboardingStep } from "./question-provider";
 
 const MIN_GOAL_LENGTH = 15;
@@ -21,6 +25,16 @@ const INTERPRETATION_FIELDS = [
   { key: "constraints", label: "Constraints", multiline: true },
   { key: "deadline", label: "Deadline", type: "date" },
 ];
+
+const DEFAULT_AUTH_PROVIDER = { getCurrentUser, signOut };
+const DEFAULT_SESSION_PROVIDER = { load: loadOnboardingSession, save: saveOnboardingSession };
+
+function createClientDraftId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (character) =>
+    (Number(character) ^ (Math.random() * 16 >> (Number(character) / 4))).toString(16),
+  );
+}
 
 function validateGoal(value) {
   const length = value.trim().length;
@@ -117,12 +131,15 @@ function ChoiceAnswer({
 export default function GoalOnboarding({
   initialGoal = "",
   questionProvider = getNextOnboardingStep,
+  authProvider = DEFAULT_AUTH_PROVIDER,
+  sessionProvider = DEFAULT_SESSION_PROVIDER,
 }) {
   const [goalDraft, setGoalDraft] = useState(initialGoal);
   const [goal, setGoal] = useState("");
   const [goalError, setGoalError] = useState("");
   const [responses, setResponses] = useState([]);
   const [interpretation, setInterpretation] = useState(null);
+  const [missingFields, setMissingFields] = useState([]);
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [answerDraft, setAnswerDraft] = useState("");
   const [selectedOption, setSelectedOption] = useState("");
@@ -135,6 +152,11 @@ export default function GoalOnboarding({
   const [interpretationEdit, setInterpretationEdit] = useState(null);
   const [interpretationError, setInterpretationError] = useState("");
   const [readyNotice, setReadyNotice] = useState(false);
+  const [authStatus, setAuthStatus] = useState("loading");
+  const [authenticatedUser, setAuthenticatedUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("signin");
+  const [saveStatus, setSaveStatus] = useState("idle");
 
   const goalRef = useRef(null);
   const answerRef = useRef(null);
@@ -144,6 +166,9 @@ export default function GoalOnboarding({
   const reviewCloseRef = useRef(null);
   const interpretationInputRef = useRef(null);
   const lastRequestRef = useRef(null);
+  const clientDraftIdRef = useRef(null);
+  const saveQueueRef = useRef(Promise.resolve());
+  const hasLocalActivityRef = useRef(Boolean(initialGoal));
 
   const isBusy = status === "loading" || status === "retrying";
   const stage = status === "complete" ? 3 : goal ? 2 : 1;
@@ -161,39 +186,174 @@ export default function GoalOnboarding({
     if (interpretationEdit) interpretationInputRef.current?.focus();
   }, [interpretationEdit]);
 
+  useEffect(() => {
+    let active = true;
+    async function restoreAuthenticatedSession() {
+      let currentUser = null;
+      try {
+        currentUser = await authProvider.getCurrentUser();
+        if (!active) return;
+      } catch {
+        if (!active) return;
+      }
+
+      if (!currentUser) {
+        setAuthStatus("anonymous");
+        if (!initialGoal && !hasLocalActivityRef.current) {
+          const browserDraft = loadBrowserDraft();
+          if (browserDraft) {
+            hasLocalActivityRef.current = true;
+            restoreSnapshot(browserDraft);
+          }
+        }
+        return;
+      }
+
+      setAuthenticatedUser(currentUser);
+      setAuthStatus("authenticated");
+      if (hasLocalActivityRef.current) return;
+      try {
+        const saved = await sessionProvider.load();
+        if (!active || !saved) return;
+        restoreSnapshot(saved);
+      } catch {
+        if (active) setSaveStatus("failed");
+      }
+    }
+    restoreAuthenticatedSession();
+    return () => { active = false; };
+  }, [authProvider, initialGoal, sessionProvider]);
+
+  function restoreSnapshot(saved) {
+    clientDraftIdRef.current = saved.clientDraftId;
+    setGoal(saved.goal);
+    setGoalDraft(saved.goal);
+    setResponses(saved.responses);
+    setInterpretation(saved.interpretation);
+    setMissingFields(saved.missingFields || []);
+    setCurrentQuestion(saved.currentQuestion);
+    setAnswerDraft("");
+    setSelectedOption("");
+    setCustomMode(false);
+    setStatus(saved.state === "complete" ? "complete" : "awaiting");
+    setSaveStatus("saved");
+  }
+
+  function ensureClientDraftId() {
+    if (!clientDraftIdRef.current) clientDraftIdRef.current = createClientDraftId();
+    return clientDraftIdRef.current;
+  }
+
+  function currentSnapshot(overrides = {}) {
+    return {
+      goal,
+      responses,
+      interpretation,
+      missingFields,
+      currentQuestion,
+      state: status === "complete" ? "complete" : "awaiting",
+      ...overrides,
+    };
+  }
+
+  function cacheSnapshot(snapshot) {
+    saveBrowserDraft({
+      ...snapshot,
+      clientDraftId: ensureClientDraftId(),
+      currentStep: snapshot.responses.length,
+    });
+  }
+
+  function queueSnapshotSave(snapshot, force = false) {
+    if (!snapshot.interpretation || (!force && authStatus !== "authenticated")) return Promise.resolve();
+    setSaveStatus("saving");
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => null)
+      .then(() => sessionProvider.save({
+        clientDraftId: ensureClientDraftId(),
+        goal: snapshot.goal,
+        responses: snapshot.responses,
+        currentStep: snapshot.responses.length,
+        state: snapshot.state,
+        interpretation: snapshot.interpretation,
+        missingFields: snapshot.missingFields,
+        currentQuestion: snapshot.currentQuestion,
+      }))
+      .then((saved) => {
+        if (saved?.clientDraftId) clientDraftIdRef.current = saved.clientDraftId;
+        clearBrowserDraft();
+        setSaveStatus("saved");
+        return saved;
+      })
+      .catch((error) => {
+        if (error.status === 401) {
+          setAuthStatus("anonymous");
+          setAuthenticatedUser(null);
+        }
+        setSaveStatus("failed");
+        throw error;
+      });
+    return saveQueueRef.current;
+  }
+
   async function runRequest(request, retrying = false) {
-    const exactRequest = {
+    const providerRequest = {
       goal: request.goal,
       responses: request.responses,
       currentStep: request.currentStep ?? request.responses.length,
     };
-    lastRequestRef.current = exactRequest;
+    const filterApplicable = Boolean(request.filterApplicable);
+    lastRequestRef.current = { ...providerRequest, filterApplicable };
     setRequestError("");
     setStatus(retrying ? "retrying" : "loading");
 
     try {
-      const result = await questionProvider(exactRequest);
+      const result = await questionProvider(providerRequest);
       const applicableKeys = result.applicableResponseKeys;
-      const applicableResponses = Array.isArray(applicableKeys)
-        ? exactRequest.responses.filter((response) => applicableKeys.includes(response.questionKey))
-        : exactRequest.responses;
+      const applicableResponses = filterApplicable && Array.isArray(applicableKeys)
+        ? providerRequest.responses.filter((response) => applicableKeys.includes(response.questionKey))
+        : providerRequest.responses;
 
-      setGoal(exactRequest.goal);
-      setGoalDraft(exactRequest.goal);
+      setGoal(providerRequest.goal);
+      setGoalDraft(providerRequest.goal);
       setResponses(applicableResponses);
       setInterpretation(result.interpretation);
+      setMissingFields(result.missingFields || []);
 
       if (result.type === "question") {
+        if (applicableResponses.some((response) => response.questionKey === result.question.key)) {
+          throw new Error("IJE repeated a question you already answered. Please try again.");
+        }
         setCurrentQuestion(result.question);
         setAnswerDraft("");
         setSelectedOption("");
         setCustomMode(false);
         setStatus("awaiting");
+        const snapshot = {
+          goal: providerRequest.goal,
+          responses: applicableResponses,
+          interpretation: result.interpretation,
+          missingFields: result.missingFields || [],
+          currentQuestion: result.question,
+          state: "awaiting",
+        };
+        cacheSnapshot(snapshot);
+        queueSnapshotSave(snapshot).catch(() => null);
         return;
       }
 
       setCurrentQuestion(null);
       setStatus("complete");
+      const snapshot = {
+        goal: providerRequest.goal,
+        responses: applicableResponses,
+        interpretation: result.interpretation,
+        missingFields: result.missingFields || [],
+        currentQuestion: null,
+        state: "complete",
+      };
+      cacheSnapshot(snapshot);
+      queueSnapshotSave(snapshot).catch(() => null);
     } catch (error) {
       setRequestError(error?.message || "That thought got away from us. Your answer is still right here.");
       setStatus("failed");
@@ -211,6 +371,7 @@ export default function GoalOnboarding({
     }
 
     const submittedGoal = goalDraft.trim();
+    hasLocalActivityRef.current = true;
     setGoalError("");
     setGoal(submittedGoal);
     runRequest({ goal: submittedGoal, responses: [], currentStep: 0 });
@@ -294,7 +455,12 @@ export default function GoalOnboarding({
 
     const editedGoal = goalDraft.trim();
     setEditContext(null);
-    runRequest({ goal: editedGoal, responses, currentStep: responses.length });
+    runRequest({
+      goal: editedGoal,
+      responses,
+      currentStep: responses.length,
+      filterApplicable: true,
+    });
   }
 
   function saveResponseEdit(event) {
@@ -317,6 +483,9 @@ export default function GoalOnboarding({
       runRequest({ goal, responses: updatedResponses, currentStep: updatedResponses.length });
     } else {
       setResponses(updatedResponses);
+      const snapshot = currentSnapshot({ responses: updatedResponses });
+      cacheSnapshot(snapshot);
+      queueSnapshotSave(snapshot).catch(() => null);
     }
   }
 
@@ -358,14 +527,68 @@ export default function GoalOnboarding({
       return;
     }
 
-    setInterpretation((current) => ({
-      ...current,
+    const updatedInterpretation = {
+      ...interpretation,
       [interpretationEdit.key]: interpretationEdit.key === "constraints"
         ? interpretationEdit.value.split("\n").map((item) => item.trim()).filter(Boolean)
         : value || null,
-    }));
+    };
+    setInterpretation(updatedInterpretation);
     setInterpretationEdit(null);
     setInterpretationError("");
+    const snapshot = currentSnapshot({ interpretation: updatedInterpretation });
+    cacheSnapshot(snapshot);
+    queueSnapshotSave(snapshot).catch(() => null);
+  }
+
+  function openAuth(mode = "signin") {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  }
+
+  async function handleAuthenticated(user) {
+    setAuthenticatedUser(user);
+    setAuthStatus("authenticated");
+    setAuthOpen(false);
+
+    if (goal && interpretation) {
+      const saved = await queueSnapshotSave(currentSnapshot(), true).catch(() => null);
+      if (saved) clearBrowserDraft();
+      return;
+    }
+
+    try {
+      const saved = await sessionProvider.load();
+      if (saved) restoreSnapshot(saved);
+    } catch {
+      setSaveStatus("failed");
+    }
+  }
+
+  async function handleSignOut() {
+    if (goal && interpretation) cacheSnapshot(currentSnapshot());
+    await authProvider.signOut();
+    setAuthenticatedUser(null);
+    setAuthStatus("anonymous");
+    setSaveStatus("idle");
+    clientDraftIdRef.current = null;
+  }
+
+  function handleGamePlan() {
+    if (authStatus !== "authenticated") {
+      openAuth("register");
+      return;
+    }
+    queueSnapshotSave(currentSnapshot(), true).catch(() => null);
+    setReadyNotice(true);
+  }
+
+  function sessionMessage() {
+    if (authStatus === "loading") return "Checking for saved progress…";
+    if (authStatus !== "authenticated") return "Sign in to save this conversation and continue later.";
+    if (saveStatus === "saving") return "Saving your progress…";
+    if (saveStatus === "failed") return "Your progress is here, but the latest change couldn’t be saved yet.";
+    return "Saved securely to your IJE account.";
   }
 
   function displayInterpretationValue(field) {
@@ -389,19 +612,29 @@ export default function GoalOnboarding({
           IJE<span className="wordmark-dot">.</span>
         </Link>
         <Progress stage={stage} />
-        {goal ? (
-          <button
-            className="review-trigger"
-            type="button"
-            ref={reviewButtonRef}
-            disabled={isBusy || Boolean(editContext)}
-            onClick={() => setReviewOpen(true)}
-          >
-            Review answers <CaretDownIcon size={15} aria-hidden="true" />
-          </button>
-        ) : (
-          <span className="session-note">Not saved yet</span>
-        )}
+        <div className="topbar-actions">
+          {goal ? (
+            <button
+              className="review-trigger"
+              type="button"
+              ref={reviewButtonRef}
+              disabled={isBusy || Boolean(editContext)}
+              onClick={() => setReviewOpen(true)}
+            >
+              Review answers <CaretDownIcon size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+          {authStatus === "authenticated" ? (
+            <div className="account-menu">
+              <span title={authenticatedUser?.email}>{authenticatedUser?.first_name || authenticatedUser?.email}</span>
+              <button type="button" onClick={handleSignOut}>Sign out</button>
+            </div>
+          ) : authStatus === "loading" ? (
+            <span className="session-note">Checking session…</span>
+          ) : (
+            <button className="session-sign-in" type="button" onClick={() => openAuth("signin")}>Sign in</button>
+          )}
+        </div>
       </header>
 
       <main className="single-question-shell">
@@ -599,10 +832,23 @@ export default function GoalOnboarding({
                 </div>
               )) : null}
             </dl>
+            {authStatus !== "authenticated" ? (
+              <aside className="completion-account-card" aria-labelledby="save-direction-title">
+                <div>
+                  <p className="prompt-kicker">Keep your direction</p>
+                  <h2 id="save-direction-title">Save this goal before the next step.</h2>
+                  <p>Create an account to keep your answers and continue from any visit—or sign in if you already have one.</p>
+                </div>
+                <div className="completion-account-actions">
+                  <button className="primary-button" type="button" onClick={() => openAuth("register")}>Create account and save</button>
+                  <button className="auth-mode-toggle" type="button" onClick={() => openAuth("signin")}>I already have an account</button>
+                </div>
+              </aside>
+            ) : null}
             <button
               className="game-plan-button"
               type="button"
-              onClick={() => setReadyNotice(true)}
+              onClick={handleGamePlan}
               disabled={readyNotice}
             >
               {readyNotice ? "Direction ready" : "Let’s make your game plan"}
@@ -617,7 +863,15 @@ export default function GoalOnboarding({
         ) : null}
       </main>
 
-      <p className="onboarding-footnote">Your answers stay in this browser session for now.</p>
+      <p className="onboarding-footnote" aria-live="polite">{sessionMessage()}</p>
+
+      <AuthDialog
+        key={authMode}
+        open={authOpen}
+        initialMode={authMode}
+        onOpenChange={setAuthOpen}
+        onAuthenticated={handleAuthenticated}
+      />
 
       <Dialog.Root open={reviewOpen} onOpenChange={setReviewOpen}>
         <Dialog.Portal>
