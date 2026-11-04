@@ -1,15 +1,35 @@
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, NotFound
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .models import Goal
 from .serializers import (
+    CurriculumGenerationRequestSerializer,
+    CurriculumQuerySerializer,
     GoalInterpretationRequestSerializer,
     OnboardingSessionSerializer,
     serialize_onboarding_session,
+)
+from .services.curriculum_generation import (
+    CurriculumProviderConfigurationError,
+    CurriculumProviderIncompleteError,
+    CurriculumProviderOutputError,
+    CurriculumProviderQuotaError,
+    CurriculumProviderRateLimitError,
+    CurriculumProviderRefusalError,
+    CurriculumProviderTimeoutError,
+    CurriculumProviderUnavailableError,
+)
+from .services.curriculum_planning import (
+    CurriculumVersionNotFoundError,
+    GoalNotReadyError,
+    activate_curriculum_version,
+    generate_curriculum_version,
+    get_curriculum_for_goal,
 )
 from .services.goal_interpretation import (
     ProviderConfigurationError,
@@ -81,6 +101,7 @@ class OnboardingSessionView(APIView):
                     Goal.Status.DRAFT,
                     Goal.Status.CLARIFYING,
                     Goal.Status.READY,
+                    Goal.Status.PLANNED,
                 ),
             )
             .prefetch_related("onboarding_responses")
@@ -100,3 +121,132 @@ class OnboardingSessionView(APIView):
             serialize_onboarding_session(goal),
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class CurriculumApiError(APIException):
+    def __init__(self, code, message, *, status_code):
+        self.status_code = status_code
+        super().__init__({"code": code, "detail": message})
+
+
+def _owned_goal(request, goal_id):
+    return get_object_or_404(Goal, id=goal_id, learner=request.user)
+
+
+class CurriculumDetailView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, goal_id):
+        goal = _owned_goal(request, goal_id)
+        query = CurriculumQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        try:
+            payload = get_curriculum_for_goal(
+                goal,
+                version_id=query.validated_data.get("version"),
+            )
+        except CurriculumVersionNotFoundError as error:
+            raise NotFound("Curriculum version not found.") from error
+        if payload is None:
+            raise NotFound("Curriculum not found.")
+        return Response(payload)
+
+
+class CurriculumGenerateView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "curriculum_generation"
+
+    def post(self, request, goal_id):
+        goal = _owned_goal(request, goal_id)
+        serializer = CurriculumGenerationRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            payload, created = generate_curriculum_version(
+                goal=goal,
+                request_id=data["request_id"],
+                base_version_id=data["base_version_id"],
+                change_request=data["change_request"],
+            )
+        except GoalNotReadyError as error:
+            raise CurriculumApiError(
+                "goal_not_ready",
+                "Complete and save onboarding before creating a game plan.",
+                status_code=status.HTTP_409_CONFLICT,
+            ) from error
+        except CurriculumVersionNotFoundError as error:
+            raise NotFound("Curriculum version not found.") from error
+        except CurriculumProviderConfigurationError as error:
+            raise CurriculumApiError(
+                "curriculum_generation_not_configured",
+                "Curriculum generation is not configured.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        except CurriculumProviderRefusalError as error:
+            raise CurriculumApiError(
+                "curriculum_generation_refused",
+                "We could not create a plan for that request. Try a more concrete learning goal.",
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            ) from error
+        except CurriculumProviderIncompleteError as error:
+            raise CurriculumApiError(
+                "curriculum_generation_incomplete",
+                "The plan stopped before it was complete. Please try again.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from error
+        except CurriculumProviderOutputError as error:
+            raise CurriculumApiError(
+                "invalid_curriculum",
+                "The generated plan was incomplete or inconsistent. Please try again.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from error
+        except CurriculumProviderTimeoutError as error:
+            raise CurriculumApiError(
+                "curriculum_generation_timeout",
+                "Plan generation took too long. Please try again.",
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            ) from error
+        except CurriculumProviderQuotaError as error:
+            raise CurriculumApiError(
+                "curriculum_provider_quota_exhausted",
+                "OpenAI API credits are exhausted. Add credits to the configured project, then try the same request again.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        except CurriculumProviderRateLimitError as error:
+            raise CurriculumApiError(
+                "curriculum_provider_rate_limited",
+                "The plan service is busy. Please try again shortly.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        except CurriculumProviderUnavailableError as error:
+            raise CurriculumApiError(
+                "curriculum_generation_unavailable",
+                "Plan generation is temporarily unavailable. Please try again.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        return Response(
+            payload,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class CurriculumActivateView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request, goal_id, version_id):
+        goal = _owned_goal(request, goal_id)
+        if request.data not in ({}, None):
+            raise CurriculumApiError(
+                "validation_error",
+                "This request does not accept a body.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            payload = activate_curriculum_version(
+                goal=goal,
+                version_id=version_id,
+            )
+        except CurriculumVersionNotFoundError as error:
+            raise NotFound("Curriculum version not found.") from error
+        return Response(payload)

@@ -28,6 +28,10 @@ button:focus-visible, a:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--pink);
   outline-offset: 3px;
 }
+select:focus-visible, input:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+}
 button:disabled { cursor: default; opacity: 0.72; }
 .sr-only {
   position: absolute;
@@ -544,6 +548,100 @@ textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
 .auth-submit:disabled, .session-sign-in:disabled { cursor: wait; opacity: 0.65; }
 .auth-mode-toggle { display: block; margin: 1rem auto 0; padding: 0.3rem; border: 0; color: var(--pink-ink); background: transparent; font-size: 0.78rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
+/* Journey plan review */
+.journey-review-page { min-height: 100svh; background: linear-gradient(180deg, var(--soft-white) 0%, #fff 42%, var(--soft-white) 100%); }
+.journey-review-nav {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 78px;
+  padding: 1rem clamp(1.25rem, 5vw, 5rem);
+  border-bottom: 1px solid rgba(217, 223, 229, 0.85);
+  background: rgba(248, 249, 251, 0.9);
+  backdrop-filter: blur(14px);
+}
+.version-select-label { display: flex; align-items: center; gap: 0.65rem; color: var(--seal); font-size: 0.75rem; font-weight: 700; }
+.version-select-label select { min-width: 185px; padding: 0.65rem 2rem 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; color: var(--navy); background: var(--white); font: inherit; cursor: pointer; }
+.journey-review-main { width: min(1040px, calc(100% - 2rem)); margin: 0 auto; padding: clamp(2.5rem, 6vw, 5.5rem) 0 5rem; }
+.journey-plan-hero { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 2rem; padding-bottom: 2.75rem; }
+.journey-plan-copy { max-width: 780px; }
+.journey-plan-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; color: var(--seal); font-size: 0.76rem; font-weight: 700; }
+.journey-plan-kicker > span:not(.version-badge) { padding-left: 0.6rem; border-left: 1px solid var(--border-strong); }
+.version-badge { display: inline-flex; align-items: center; min-height: 26px; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.version-badge-active, .version-badge-published { color: #225b47; background: #dff3eb; }
+.version-badge-draft { color: var(--pink-ink); background: var(--pale-pink); }
+.version-badge-superseded { color: var(--seal); background: #e9edf0; }
+.journey-plan-copy h1 { margin: 0.8rem 0 1rem; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(2.65rem, 6vw, 5rem); font-weight: 600; letter-spacing: -0.055em; line-height: 0.99; text-wrap: balance; }
+.journey-plan-copy > p { max-width: 720px; margin: 0; color: var(--seal); font-size: clamp(1rem, 2vw, 1.15rem); line-height: 1.7; }
+.journey-plan-hero > .companion { width: 145px; transform: rotate(4deg); }
+.active-plan-confirmation, .journey-inline-error { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.5rem; padding: 1rem 1.15rem; border-radius: 16px; }
+.active-plan-confirmation { border: 1px solid #b8dfd0; color: #1b5540; background: #effaf6; }
+.active-plan-confirmation div { display: grid; gap: 0.15rem; }
+.active-plan-confirmation span { color: #497063; font-size: 0.8rem; }
+.journey-inline-error { border: 1px solid rgba(217, 77, 115, 0.35); color: #8e2949; background: var(--pale-pink); font-weight: 600; }
+.journey-inline-error { justify-content: space-between; }
+.journey-inline-error button { flex: none; border: 0; color: var(--navy); background: transparent; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.journey-outcomes { display: grid; grid-template-columns: minmax(220px, 0.8fr) 1.4fr; gap: 2rem; padding: clamp(1.4rem, 4vw, 2rem); border: 1px solid rgba(217, 77, 115, 0.22); border-radius: 24px; background: linear-gradient(135deg, var(--pale-pink), var(--white)); }
+.journey-outcomes > div { display: flex; align-items: flex-start; gap: 0.75rem; color: var(--pink-ink); }
+.journey-outcomes h2 { margin: 0; color: var(--navy); font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: 1.45rem; letter-spacing: -0.035em; }
+.journey-outcomes ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.journey-outcomes li { position: relative; padding-left: 1.4rem; color: var(--seal); line-height: 1.55; }
+.journey-outcomes li::before { position: absolute; left: 0; top: 0.55em; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); content: ""; }
+.journey-milestones { display: grid; gap: 4rem; margin-top: 4.5rem; }
+.journey-milestone > header { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: 1.5rem; }
+.journey-milestone > header > span { color: rgba(217, 77, 115, 0.42); font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: 2.8rem; font-weight: 600; line-height: 1; }
+.journey-milestone h2 { margin: 0.35rem 0 0.45rem; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.05em; }
+.journey-milestone header p:last-child { max-width: 700px; margin: 0; color: var(--seal); line-height: 1.6; }
+.journey-activity-list { position: relative; display: grid; gap: 1rem; margin-left: 35px; padding-left: 35px; border-left: 1px solid var(--border); }
+.journey-activity { position: relative; padding: clamp(1.25rem, 3vw, 1.8rem); border: 1px solid var(--border); border-radius: 22px; background: var(--white); box-shadow: 0 10px 34px -28px rgba(24, 39, 68, 0.4); }
+.journey-activity::before { position: absolute; top: 28px; left: -42px; width: 13px; height: 13px; border: 4px solid var(--soft-white); border-radius: 50%; background: var(--pink); content: ""; }
+.activity-topline { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--seal); font-size: 0.72rem; font-weight: 700; }
+.activity-kind { padding: 0.3rem 0.65rem; border-radius: 999px; color: var(--pink-ink); background: var(--pale-pink); text-transform: uppercase; letter-spacing: 0.07em; }
+.activity-kind-project { color: #225b47; background: #e1f3ed; }
+.activity-kind-assessment { color: var(--navy); background: #e8edf5; }
+.journey-activity h3 { margin: 0.8rem 0 0.45rem; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(1.4rem, 3vw, 1.8rem); letter-spacing: -0.035em; }
+.journey-activity > p { color: var(--seal); line-height: 1.6; }
+.journey-activity .activity-objective { color: var(--navy); font-weight: 600; }
+.activity-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.35rem; }
+.activity-details-grid > section { padding: 1rem; border-radius: 16px; background: var(--soft-white); }
+.activity-details-grid h4 { margin: 0 0 0.85rem; font-size: 0.78rem; }
+.evidence-item, .resource-intent { display: flex; align-items: flex-start; gap: 0.65rem; color: var(--pink-ink); }
+.evidence-item + .evidence-item, .resource-intent + .resource-intent { margin-top: 0.8rem; }
+.evidence-item div, .resource-intent div { display: grid; gap: 0.25rem; color: var(--navy); }
+.evidence-item strong, .resource-intent strong { font-size: 0.78rem; line-height: 1.35; }
+.evidence-item span, .resource-intent span { color: var(--seal); font-size: 0.7rem; line-height: 1.45; }
+.exercise-card { margin-top: 1rem; padding: 1rem; border: 1px dashed rgba(217, 77, 115, 0.4); border-radius: 16px; background: rgba(251, 234, 240, 0.35); }
+.activity-subheading { display: flex; align-items: baseline; gap: 0.6rem; }
+.activity-subheading span { color: var(--pink-ink); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.activity-subheading strong { font-size: 0.9rem; }
+.exercise-card > p { color: var(--seal); font-size: 0.78rem; line-height: 1.55; }
+.rubric-list { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.rubric-list li { display: grid; gap: 0.1rem; padding-top: 0.45rem; border-top: 1px solid rgba(217, 77, 115, 0.16); }
+.rubric-list span { font-size: 0.75rem; font-weight: 700; }
+.rubric-list small { color: var(--seal); font-size: 0.68rem; line-height: 1.4; }
+.journey-decision-card { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 1.5rem; margin-top: 4.5rem; padding: clamp(1.4rem, 4vw, 2.25rem); border-radius: 26px; color: var(--white); background: var(--navy); }
+.journey-decision-card > .companion { width: 110px; }
+.journey-decision-card .companion-eye-light { fill: var(--white); }
+.journey-decision-card h2 { margin: 0.35rem 0 0.55rem; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -0.045em; }
+.journey-decision-card p:not(.prompt-kicker) { margin: 0; color: #cdd4df; line-height: 1.55; }
+.journey-decision-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.4rem; }
+.journey-decision-card .secondary-button { border-color: rgba(255, 255, 255, 0.38); color: var(--white); background: transparent; }
+.adjust-plan-form { display: grid; gap: 0.75rem; margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.adjust-plan-form label { font-size: 0.78rem; font-weight: 700; }
+.adjust-plan-form label span { color: #aeb8c8; font-weight: 500; }
+.adjust-plan-form textarea { padding: 0.85rem; border-color: rgba(255, 255, 255, 0.3); border-radius: 14px; }
+.adjust-plan-form .primary-button { justify-self: start; }
+.journey-loading, .journey-error-shell { display: grid; place-items: center; align-content: center; min-height: 100svh; padding: 2rem; text-align: center; background: radial-gradient(circle at center, var(--pale-pink), var(--soft-white) 55%); }
+.journey-loading .companion, .journey-error-shell .companion { width: 120px; }
+.journey-loading h1, .journey-error-shell h1 { max-width: 700px; margin: 0.8rem 0; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -0.05em; }
+.journey-loading > p:not(.prompt-kicker), .journey-error-shell > p:not(.prompt-kicker) { max-width: 560px; margin: 0; color: var(--seal); line-height: 1.6; }
+.journey-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
+.journey-error-actions a { text-decoration: none; }
+
 @keyframes stage-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes companion-think { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
 @keyframes spark-orbit { 0%, 100% { transform: rotate(-8deg) scale(0.9); } 50% { transform: rotate(8deg) scale(1.08); } }
@@ -579,6 +677,23 @@ textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
   .completion-account-actions { width: 100%; }
   .completion-account-actions .primary-button { width: 100%; }
   .review-sheet { padding: 1.25rem; }
+  .journey-review-nav { align-items: flex-start; flex-direction: column; }
+  .version-select-label { width: 100%; justify-content: space-between; }
+  .version-select-label select { min-width: 0; max-width: 68%; }
+  .journey-review-main { width: min(100% - 1.25rem, 1040px); padding-top: 2.5rem; }
+  .journey-plan-hero { grid-template-columns: 1fr; }
+  .journey-plan-hero > .companion { grid-row: 1; width: 90px; }
+  .journey-outcomes { grid-template-columns: 1fr; gap: 1rem; }
+  .journey-milestone > header { grid-template-columns: 50px minmax(0, 1fr); }
+  .journey-milestone > header > span { font-size: 2rem; }
+  .journey-activity-list { margin-left: 24px; padding-left: 20px; }
+  .journey-activity::before { left: -28px; }
+  .activity-details-grid { grid-template-columns: 1fr; }
+  .journey-decision-card { grid-template-columns: 1fr; text-align: center; }
+  .journey-decision-card > .companion { margin: 0 auto; }
+  .journey-decision-actions { justify-content: center; }
+  .adjust-plan-form { text-align: left; }
+  .adjust-plan-form .primary-button { width: 100%; }
 }
 @media (max-width: 430px) {
   .home-goal-form { padding: 1rem; border-radius: 18px; }

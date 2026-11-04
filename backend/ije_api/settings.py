@@ -91,6 +91,9 @@ REST_FRAMEWORK = {
         "goal_interpretation": os.environ.get(
             "GOAL_INTERPRETATION_THROTTLE", "30/hour"
         ),
+        "curriculum_generation": os.environ.get(
+            "CURRICULUM_GENERATION_THROTTLE", "5/hour"
+        ),
     },
     "EXCEPTION_HANDLER": "ije_api.exceptions.api_exception_handler",
 }
@@ -102,6 +105,19 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
 OPENAI_REASONING_EFFORT = os.environ.get("OPENAI_REASONING_EFFORT", "low")
 OPENAI_TIMEOUT_SECONDS = float(os.environ.get("OPENAI_TIMEOUT_SECONDS", "20"))
+CURRICULUM_GENERATION_PROVIDER = os.environ.get(
+    "CURRICULUM_GENERATION_PROVIDER", "deterministic"
+).lower()
+CURRICULUM_MODEL = os.environ.get("CURRICULUM_MODEL", "gpt-6-sol")
+CURRICULUM_REASONING_EFFORT = os.environ.get(
+    "CURRICULUM_REASONING_EFFORT", "medium"
+)
+CURRICULUM_TIMEOUT_SECONDS = float(
+    os.environ.get("CURRICULUM_TIMEOUT_SECONDS", "60")
+)
+CURRICULUM_MAX_OUTPUT_TOKENS = int(
+    os.environ.get("CURRICULUM_MAX_OUTPUT_TOKENS", "12000")
+)
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
 
 SIMPLE_JWT = {

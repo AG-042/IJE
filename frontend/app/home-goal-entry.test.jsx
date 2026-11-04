@@ -71,6 +71,23 @@ describe("HomeGoalEntry", () => {
     expect(within(dialog).getByText(/continue your learning/i)).toBeInTheDocument();
   });
 
+  it("links a returning learner directly to an active game plan", async () => {
+    const planned = { ...SAVED_SESSION, goalId: "goal-123", goalStatus: "planned" };
+    const authProvider = {
+      getCurrentUser: vi.fn(async () => ({ email: "learner@example.com", first_name: "Learner" })),
+      signOut: vi.fn(async () => null),
+    };
+    const sessionProvider = {
+      load: vi.fn(async () => planned),
+      save: vi.fn(async (session) => session),
+    };
+
+    render(<HomeGoalEntry authProvider={authProvider} sessionProvider={sessionProvider} />);
+
+    expect(await screen.findByRole("heading", { name: "Your game plan is ready." })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Review your game plan/ })).toHaveAttribute("href", "/journey/review?goal=goal-123");
+  });
+
   it("lets a returning learner start another goal", async () => {
     const authProvider = {
       getCurrentUser: vi.fn(async () => ({ email: "learner@example.com", first_name: "Learner" })),

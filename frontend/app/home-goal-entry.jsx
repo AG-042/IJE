@@ -112,9 +112,20 @@ export default function HomeGoalEntry({
   }
 
   const returning = savedSession && !showNewGoal;
-  const returningTitle = savedSession?.state === "complete"
-    ? "Your direction is ready."
+  const hasActivePlan = savedSession?.goalStatus === "planned" && savedSession?.goalId;
+  const returningTitle = hasActivePlan
+    ? "Your game plan is ready."
+    : savedSession?.state === "complete"
+      ? "Your direction is ready."
     : "Your next question is waiting.";
+  const returnHref = hasActivePlan
+    ? `/journey/review?goal=${encodeURIComponent(savedSession.goalId)}`
+    : "/onboarding";
+  const returnLabel = hasActivePlan
+    ? "Review your game plan"
+    : savedSession?.state === "complete"
+      ? "Review your direction"
+      : "Continue onboarding";
 
   return (
     <div className="home-entry-stack">
@@ -148,8 +159,8 @@ export default function HomeGoalEntry({
             <p className="returning-save-note">This draft is safe in this browser session. Create an account to keep it across visits.</p>
           ) : null}
           <div className="returning-goal-actions">
-            <Link className="primary-button" href="/onboarding">
-              {savedSession.state === "complete" ? "Review your direction" : "Continue onboarding"}
+            <Link className="primary-button" href={returnHref}>
+              {returnLabel}
               <ArrowRightIcon size={19} aria-hidden="true" />
             </Link>
             {accountStatus === "anonymous" ? (

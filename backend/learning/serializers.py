@@ -211,12 +211,17 @@ def serialize_onboarding_session(goal):
             }
         )
     return {
+        "goal_id": str(goal.id),
+        "goal_status": goal.status,
         "client_draft_id": str(goal.client_draft_id),
         "goal": goal.description,
         "responses": responses,
         "current_step": state.get("current_step", len(responses)),
         "state": state.get(
-            "state", "complete" if goal.status == Goal.Status.READY else "awaiting"
+            "state",
+            "complete"
+            if goal.status in {Goal.Status.READY, Goal.Status.PLANNED}
+            else "awaiting",
         ),
         "interpretation": {
             "desired_outcome": goal.desired_outcome,
@@ -230,3 +235,21 @@ def serialize_onboarding_session(goal):
         "missing_fields": state.get("missing_fields", []),
         "current_question": state.get("current_question"),
     }
+
+
+class CurriculumGenerationRequestSerializer(StrictFieldsMixin, serializers.Serializer):
+    request_id = serializers.UUIDField()
+    base_version_id = serializers.UUIDField(allow_null=True)
+    change_request = serializers.CharField(
+        allow_blank=True,
+        allow_null=True,
+        max_length=1000,
+        trim_whitespace=True,
+    )
+
+    def validate_change_request(self, value):
+        return value or ""
+
+
+class CurriculumQuerySerializer(StrictFieldsMixin, serializers.Serializer):
+    version = serializers.UUIDField(required=False)
