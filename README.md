@@ -21,7 +21,7 @@ The first release is a private MVP for testing whether learners can move from a 
 
 ## Current state
 
-The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, a protected current-user endpoint, and a public stateless goal-interpretation endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app includes a public conversational goal-entry flow at `/onboarding` with adaptive follow-ups and an editable interpretation review.
+The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password and Google account access, JWT authentication, a protected current-user endpoint, and a public stateless goal-interpretation endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app includes a public conversational goal-entry flow at `/onboarding` with adaptive follow-ups, an editable interpretation review, and authenticated resume support.
 
 ## Local development
 
@@ -77,7 +77,9 @@ The Docker frontend installs dependencies from the lockfile at startup. After ch
 
 Open [http://localhost:3000/onboarding](http://localhost:3000/onboarding) or start from the homepage goal input. The Creative Playground flow presents one adaptive question at a time, uses quick choices with custom-answer support, and ends with an editable structured interpretation. A sufficiently detailed goal can complete immediately; otherwise the service asks at most three follow-ups.
 
-`POST /api/v1/onboarding/interpret/` accepts the goal, prior responses, and current step. Every request contains the complete conversational context, so the endpoint is stateless and creates no database records. Goal text, answers, and interpretation edits remain in browser memory until authenticated persistence is implemented in Task 6. Learner edits on the final review are authoritative local corrections and are not sent back through the model.
+`POST /api/v1/onboarding/interpret/` accepts the goal, prior responses, and current step. Every interpretation request contains the complete conversational context, so this public endpoint remains stateless. Learner edits on the final review are authoritative corrections and are not sent back through the model.
+
+Anonymous learners can complete the conversation with a session-scoped browser backup, so a reload or a trip back to the homepage does not restart the current draft. The completion screen connects directly to account creation or sign-in. Once authenticated, the web app moves the full snapshot to `GET/PUT /api/v1/onboarding/session/`, clears the temporary browser copy, and restores the latest unfinished or ready goal on return. A stable client-generated draft ID makes repeated saves idempotent, while every database query is scoped to the authenticated learner. The landing page recognizes returning learners and offers the saved goal before inviting them to start another one.
 
 Local development defaults to the deterministic demo provider:
 
@@ -114,9 +116,10 @@ All account routes are versioned under `/api/v1/`:
 - `POST /api/v1/auth/register/` creates an account with `email`, `password`, and optional `first_name` and `last_name` fields.
 - `POST /api/v1/auth/token/` accepts `email` and `password` and returns access and refresh JWTs.
 - `POST /api/v1/auth/token/refresh/` exchanges a refresh JWT for a new access JWT.
+- `POST /api/v1/auth/google/` verifies a Google Identity Services ID token and creates or signs in the account.
 - `GET /api/v1/me/` returns the signed-in user's account; `PATCH` updates their first or last name.
 
-Send the access token as `Authorization: Bearer <token>`. API failures use one envelope:
+The browser uses same-origin Next.js route handlers for account access. Access and refresh tokens are stored only in `HttpOnly`, `SameSite=Lax` cookies and are never exposed to client JavaScript. Direct API clients can still send an access token as `Authorization: Bearer <token>`. API failures use one envelope:
 
 ```json
 {
@@ -127,6 +130,22 @@ Send the access token as `Authorization: Bearer <token>`. API failures use one e
   }
 }
 ```
+
+#### Google account access
+
+Create a Web application OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials), then add the exact local origins you use, such as `http://localhost:3000` and `http://localhost:3001`, under **Authorized JavaScript origins**. Google sign-up and sign-in use the same button and verified Google identity.
+
+Put the same public OAuth client ID in both local environment files:
+
+```env
+# backend/.env
+GOOGLE_OAUTH_CLIENT_ID=123456789-example.apps.googleusercontent.com
+
+# frontend/.env.local
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=123456789-example.apps.googleusercontent.com
+```
+
+Restart both development servers after changing these values. The client ID is public configuration; never place a Google client secret in the frontend. Django verifies the returned ID token's signature, issuer, expiry, and audience before using Google's stable subject identifier. See Google's [web client setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) and [backend token verification guidance](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 
 Run the backend tests against PostgreSQL with:
 

@@ -49,7 +49,7 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 6. Persist user goals and onboarding responses
 
-**Status:** To do  
+**Status:** Done
 **Deliverable:** Save goals, clarifications, and answers under the learner's account.
 
 **Acceptance criteria:** A learner can leave and return to unfinished onboarding; updates do not create accidental duplicate goals; other accounts cannot view the data.

@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 
@@ -28,15 +30,25 @@ class Goal(LearnerOwnedModel):
 
     title = models.CharField(max_length=200)
     description = models.TextField()
+    client_draft_id = models.UUIDField(default=uuid.uuid4, editable=False)
     desired_outcome = models.TextField(blank=True)
     skill_area = models.CharField(max_length=150, blank=True)
     starting_point = models.TextField(blank=True)
+    time_available = models.TextField(blank=True)
+    preferred_approach = models.TextField(blank=True)
     constraints = models.JSONField(default=dict, blank=True)
     deadline = models.DateField(null=True, blank=True)
+    onboarding_state = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=20, choices=Status, default=Status.DRAFT)
 
     class Meta:
         ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("learner", "client_draft_id"),
+                name="unique_goal_draft_per_learner",
+            )
+        ]
 
     def __str__(self):
         return self.title
@@ -50,6 +62,7 @@ class OnboardingResponse(LearnerOwnedModel):
     )
     question_key = models.SlugField(max_length=100)
     question = models.TextField()
+    question_data = models.JSONField(default=dict, blank=True)
     answer = models.JSONField()
     position = models.PositiveIntegerField(default=0)
 

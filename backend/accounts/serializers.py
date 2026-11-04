@@ -30,3 +30,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
+
+
+class GoogleAuthenticationSerializer(serializers.Serializer):
+    credential = serializers.CharField(min_length=20, max_length=5000, trim_whitespace=True)

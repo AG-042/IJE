@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import GoalOnboarding from "./goal-onboarding";
 
@@ -34,6 +34,25 @@ const INTERPRETATION = {
   constraints: [],
   deadline: null,
 };
+
+const anonymousAuthProvider = {
+  getCurrentUser: vi.fn(async () => null),
+  signOut: vi.fn(async () => null),
+};
+const emptySessionProvider = {
+  load: vi.fn(async () => null),
+  save: vi.fn(async (session) => session),
+};
+
+function renderOnboarding(props = {}) {
+  return render(
+    <GoalOnboarding
+      authProvider={anonymousAuthProvider}
+      sessionProvider={emptySessionProvider}
+      {...props}
+    />,
+  );
+}
 
 function createProvider() {
   return vi.fn(async ({ responses }) => {
@@ -72,12 +91,14 @@ async function completeConversation(user) {
 }
 
 describe("GoalOnboarding", () => {
+  beforeEach(() => window.sessionStorage.clear());
+
   it("validates the goal and announces the loading state", async () => {
     const user = userEvent.setup();
     let resolveRequest;
     const provider = vi.fn(() => new Promise((resolve) => { resolveRequest = resolve; }));
 
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
     await user.click(screen.getByRole("button", { name: "That’s the spark" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Tell us what you’re curious to learn");
 
@@ -93,7 +114,7 @@ describe("GoalOnboarding", () => {
   it("renders dynamic choices and the structured completion summary", async () => {
     const user = userEvent.setup();
     const provider = createProvider();
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
 
     const completion = await completeConversation(user);
     expect(completion).toHaveFocus();
@@ -108,6 +129,36 @@ describe("GoalOnboarding", () => {
     expect(provider.mock.calls.at(-1)[0].currentStep).toBe(2);
   });
 
+  it("keeps prior answers during normal progression when applicability metadata is empty", async () => {
+    const user = userEvent.setup();
+    const provider = vi.fn(async ({ responses }) => {
+      const question = QUESTIONS[responses.length];
+      return question
+        ? {
+            type: "question",
+            question,
+            interpretation: INTERPRETATION,
+            applicableResponseKeys: [],
+          }
+        : {
+            type: "complete",
+            question: null,
+            interpretation: INTERPRETATION,
+            applicableResponseKeys: [],
+          };
+    });
+    renderOnboarding({ questionProvider: provider });
+
+    await completeConversation(user);
+
+    expect(provider.mock.calls.at(-1)[0].responses.map((response) => response.questionKey)).toEqual([
+      "starting_point",
+      "time_available",
+    ]);
+    expect(provider.mock.calls.at(-1)[0].currentStep).toBe(2);
+    expect(screen.getByRole("heading", { name: "Your game plan has a direction." })).toBeInTheDocument();
+  });
+
   it("supports an immediate completion when the goal is already sufficient", async () => {
     const user = userEvent.setup();
     const provider = vi.fn(async () => ({
@@ -116,7 +167,7 @@ describe("GoalOnboarding", () => {
       interpretation: INTERPRETATION,
       applicableResponseKeys: [],
     }));
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
 
     await user.type(screen.getByLabelText("Your learning goal"), "I know Excel and want to learn data analysis in two hours each weekend through projects");
     await user.click(screen.getByRole("button", { name: "That’s the spark" }));
@@ -128,7 +179,7 @@ describe("GoalOnboarding", () => {
   it("supports a custom answer and keeps its question definition", async () => {
     const user = userEvent.setup();
     const provider = createProvider();
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
     await startConversation(user);
 
     await user.click(screen.getByRole("button", { name: "Say it your way" }));
@@ -149,7 +200,7 @@ describe("GoalOnboarding", () => {
   it("reviews and edits a previous response using its stored dynamic question", async () => {
     const user = userEvent.setup();
     const provider = createProvider();
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
     await completeConversation(user);
 
     await user.click(screen.getByRole("button", { name: "Review answers" }));
@@ -175,7 +226,7 @@ describe("GoalOnboarding", () => {
       return { type: "question", question: QUESTIONS[1], interpretation: INTERPRETATION, applicableResponseKeys: ["starting_point"] };
     });
 
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
     await startConversation(user);
     await user.click(screen.getByRole("radio", { name: "Brand new" }));
     await user.click(screen.getByRole("button", { name: "Keep going" }));
@@ -194,7 +245,7 @@ describe("GoalOnboarding", () => {
     const user = userEvent.setup();
     const provider = createProvider();
     provider.mockImplementationOnce(async () => ({ type: "question", question: QUESTIONS[0], interpretation: INTERPRETATION, applicableResponseKeys: [] }));
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
     await completeConversation(user);
 
     provider.mockImplementationOnce(async () => ({
@@ -219,7 +270,7 @@ describe("GoalOnboarding", () => {
   it("keeps learner interpretation corrections authoritative and local", async () => {
     const user = userEvent.setup();
     const provider = createProvider();
-    render(<GoalOnboarding questionProvider={provider} />);
+    renderOnboarding({ questionProvider: provider });
     await completeConversation(user);
     const callCount = provider.mock.calls.length;
 
@@ -235,7 +286,7 @@ describe("GoalOnboarding", () => {
 
   it("contains review focus, closes with Escape, and restores the trigger", async () => {
     const user = userEvent.setup();
-    render(<GoalOnboarding questionProvider={createProvider()} />);
+    renderOnboarding({ questionProvider: createProvider() });
     await startConversation(user);
     await user.click(screen.getByRole("button", { name: "Review answers" }));
     const dialog = screen.getByRole("dialog", { name: "Review your answers" });
@@ -247,11 +298,70 @@ describe("GoalOnboarding", () => {
 
   it("ends with an honest handoff while curriculum generation is not implemented", async () => {
     const user = userEvent.setup();
-    render(<GoalOnboarding questionProvider={createProvider()} />);
+    const authenticatedAuthProvider = {
+      getCurrentUser: vi.fn(async () => ({ email: "learner@example.com", first_name: "Learner" })),
+      signOut: vi.fn(async () => null),
+    };
+    renderOnboarding({ questionProvider: createProvider(), authProvider: authenticatedAuthProvider });
     await completeConversation(user);
 
     await user.click(screen.getByRole("button", { name: "Let’s make your game plan" }));
     expect(screen.getByRole("status")).toHaveTextContent("Game-plan generation is the next stage");
     expect(screen.getByRole("button", { name: "Direction ready" })).toBeDisabled();
+  });
+
+  it("invites an anonymous learner to sign in or create an account before handoff", async () => {
+    const user = userEvent.setup();
+    renderOnboarding({ questionProvider: createProvider() });
+    await completeConversation(user);
+
+    await user.click(screen.getByRole("button", { name: "Let’s make your game plan" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Create your IJE account" });
+    expect(within(dialog).getByRole("button", { name: "Create account and save" })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Already have an account? Sign in" }));
+    expect(screen.getByRole("dialog", { name: "Welcome back" })).toBeInTheDocument();
+  });
+
+  it("restores an anonymous completed conversation after a reload", async () => {
+    const user = userEvent.setup();
+    const provider = createProvider();
+    const firstRender = renderOnboarding({ questionProvider: provider });
+    await completeConversation(user);
+    expect(window.sessionStorage.getItem("ije:onboarding-draft:v1")).toContain('"state":"complete"');
+
+    firstRender.unmount();
+    const providerAfterReload = vi.fn();
+    renderOnboarding({ questionProvider: providerAfterReload });
+
+    expect(await screen.findByRole("heading", { name: "Your game plan has a direction." })).toBeInTheDocument();
+    expect(screen.getByText("Save this goal before the next step.")).toBeInTheDocument();
+    expect(providerAfterReload).not.toHaveBeenCalled();
+  });
+
+  it("restores an authenticated learner's unfinished onboarding", async () => {
+    const saved = {
+      clientDraftId: "0d58fa51-373b-469c-a40f-1da706e21f00",
+      goal: "I want to learn data analysis for clearer weekly reports",
+      responses: [],
+      state: "awaiting",
+      interpretation: INTERPRETATION,
+      missingFields: ["starting_point"],
+      currentQuestion: QUESTIONS[0],
+    };
+    const authProvider = {
+      getCurrentUser: vi.fn(async () => ({ email: "learner@example.com", first_name: "Learner" })),
+      signOut: vi.fn(async () => null),
+    };
+    const sessionProvider = {
+      load: vi.fn(async () => saved),
+      save: vi.fn(async (session) => session),
+    };
+
+    renderOnboarding({ authProvider, sessionProvider, questionProvider: createProvider() });
+
+    expect(await screen.findByRole("heading", { name: QUESTIONS[0].prompt })).toBeInTheDocument();
+    expect(screen.getByText("Saved securely to your IJE account.")).toBeInTheDocument();
+    expect(sessionProvider.load).toHaveBeenCalledOnce();
   });
 });
