@@ -21,7 +21,7 @@ The first release is a private MVP for testing whether learners can move from a 
 
 ## Current state
 
-The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, and a protected current-user endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app now includes a public conversational goal-entry flow at `/onboarding`.
+The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password registration, JWT authentication, a protected current-user endpoint, and a public stateless goal-interpretation endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app includes a public conversational goal-entry flow at `/onboarding` with adaptive follow-ups and an editable interpretation review.
 
 ## Local development
 
@@ -75,7 +75,28 @@ The Docker frontend installs dependencies from the lockfile at startup. After ch
 
 ### Goal onboarding
 
-Open [http://localhost:3000/onboarding](http://localhost:3000/onboarding) or start from the homepage goal input. The Creative Playground flow presents one question at a time, uses quick choices with custom-answer support, and ends with an editable summary after two deterministic follow-ups. Goals and answers remain in browser memory. The flow does not call an AI service or save learner data yet; interpretation and authenticated persistence are separate backlog tasks.
+Open [http://localhost:3000/onboarding](http://localhost:3000/onboarding) or start from the homepage goal input. The Creative Playground flow presents one adaptive question at a time, uses quick choices with custom-answer support, and ends with an editable structured interpretation. A sufficiently detailed goal can complete immediately; otherwise the service asks at most three follow-ups.
+
+`POST /api/v1/onboarding/interpret/` accepts the goal, prior responses, and current step. Every request contains the complete conversational context, so the endpoint is stateless and creates no database records. Goal text, answers, and interpretation edits remain in browser memory until authenticated persistence is implemented in Task 6. Learner edits on the final review are authoritative local corrections and are not sent back through the model.
+
+Local development defaults to the deterministic demo provider:
+
+```env
+GOAL_INTERPRETATION_PROVIDER=deterministic
+GOAL_INTERPRETATION_THROTTLE=30/hour
+```
+
+Demo mode follows predictable heuristics for development and automated tests; it is not AI interpretation. To test the OpenAI provider, set these server-side values in `backend/.env` and restart the backend:
+
+```env
+GOAL_INTERPRETATION_PROVIDER=openai
+OPENAI_API_KEY=your-server-side-key
+OPENAI_MODEL=gpt-6-luna
+OPENAI_REASONING_EFFORT=low
+OPENAI_TIMEOUT_SECONDS=20
+```
+
+Never expose `OPENAI_API_KEY` through a `NEXT_PUBLIC_` variable or commit it. OpenAI mode fails with an explicit configuration error when its key is absent and never falls back to demo mode. `NEXT_PUBLIC_API_BASE_URL` only tells the frontend where to reach Django. The example CORS configuration permits local web servers on ports `3000` and `3001`.
 
 Run the frontend checks with:
 

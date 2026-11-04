@@ -42,7 +42,7 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 5. Implement goal interpretation and follow-up questions
 
-**Status:** To do  
+**Status:** Done
 **Deliverable:** Extract an intended outcome, starting point, constraints, and missing information from the goal.
 
 **Acceptance criteria:** The learner can review or correct the interpretation; only needed follow-up questions are asked; malformed AI output is rejected or retried safely.

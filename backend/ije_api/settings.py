@@ -87,8 +87,21 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_THROTTLE_RATES": {
+        "goal_interpretation": os.environ.get(
+            "GOAL_INTERPRETATION_THROTTLE", "30/hour"
+        ),
+    },
     "EXCEPTION_HANDLER": "ije_api.exceptions.api_exception_handler",
 }
+
+GOAL_INTERPRETATION_PROVIDER = os.environ.get(
+    "GOAL_INTERPRETATION_PROVIDER", "deterministic"
+).lower()
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
+OPENAI_REASONING_EFFORT = os.environ.get("OPENAI_REASONING_EFFORT", "low")
+OPENAI_TIMEOUT_SECONDS = float(os.environ.get("OPENAI_TIMEOUT_SECONDS", "20"))
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
@@ -98,7 +111,7 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
-        "CORS_ALLOWED_ORIGINS", "http://localhost:3000"
+        "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001"
     ).split(",")
     if origin.strip()
 ]
