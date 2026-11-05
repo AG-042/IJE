@@ -72,7 +72,7 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 9. Display a journey and its individual activities
 
-**Status:** To do  
+**Status:** Done
 **Deliverable:** Show the overall journey and each activity's objective, order, and progress.
 
 **Acceptance criteria:** A learner can navigate from the journey to an activity and back; current and completed activities are distinguishable; empty or failed states are handled.

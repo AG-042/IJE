@@ -11,6 +11,7 @@ from .serializers import (
     CurriculumGenerationRequestSerializer,
     CurriculumQuerySerializer,
     GoalInterpretationRequestSerializer,
+    JourneyProgressRequestSerializer,
     OnboardingSessionSerializer,
     serialize_onboarding_session,
 )
@@ -37,6 +38,13 @@ from .services.goal_interpretation import (
     ProviderRefusalError,
     ProviderUnavailableError,
     get_goal_interpretation_provider,
+)
+from .services.journey_workspace import (
+    JourneyActivityNotFoundError,
+    JourneyNotReadyError,
+    get_journey,
+    get_journey_activity,
+    update_activity_progress,
 )
 
 
@@ -249,4 +257,56 @@ class CurriculumActivateView(APIView):
             )
         except CurriculumVersionNotFoundError as error:
             raise NotFound("Curriculum version not found.") from error
+        return Response(payload)
+
+
+def _journey_not_ready():
+    return CurriculumApiError(
+        "journey_not_ready",
+        "Activate a game plan before opening your journey.",
+        status_code=status.HTTP_409_CONFLICT,
+    )
+
+
+class JourneyDetailView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, goal_id):
+        goal = _owned_goal(request, goal_id)
+        try:
+            return Response(get_journey(goal))
+        except JourneyNotReadyError as error:
+            raise _journey_not_ready() from error
+
+
+class JourneyActivityDetailView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request, goal_id, activity_id):
+        goal = _owned_goal(request, goal_id)
+        try:
+            return Response(get_journey_activity(goal, activity_id))
+        except JourneyNotReadyError as error:
+            raise _journey_not_ready() from error
+        except JourneyActivityNotFoundError as error:
+            raise NotFound("Activity not found.") from error
+
+
+class JourneyActivityProgressView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def post(self, request, goal_id, activity_id):
+        goal = _owned_goal(request, goal_id)
+        serializer = JourneyProgressRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            payload = update_activity_progress(
+                goal=goal,
+                activity_id=activity_id,
+                action=serializer.validated_data["action"],
+            )
+        except JourneyNotReadyError as error:
+            raise _journey_not_ready() from error
+        except JourneyActivityNotFoundError as error:
+            raise NotFound("Activity not found.") from error
         return Response(payload)

@@ -119,10 +119,10 @@ export default function HomeGoalEntry({
       ? "Your direction is ready."
     : "Your next question is waiting.";
   const returnHref = hasActivePlan
-    ? `/journey/review?goal=${encodeURIComponent(savedSession.goalId)}`
+    ? `/journey/${encodeURIComponent(savedSession.goalId)}`
     : "/onboarding";
   const returnLabel = hasActivePlan
-    ? "Review your game plan"
+    ? "Continue your journey"
     : savedSession?.state === "complete"
       ? "Review your direction"
       : "Continue onboarding";

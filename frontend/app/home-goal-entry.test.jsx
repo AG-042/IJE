@@ -85,7 +85,7 @@ describe("HomeGoalEntry", () => {
     render(<HomeGoalEntry authProvider={authProvider} sessionProvider={sessionProvider} />);
 
     expect(await screen.findByRole("heading", { name: "Your game plan is ready." })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Review your game plan/ })).toHaveAttribute("href", "/journey/review?goal=goal-123");
+    expect(screen.getByRole("link", { name: /Continue your journey/ })).toHaveAttribute("href", "/journey/goal-123");
   });
 
   it("lets a returning learner start another goal", async () => {

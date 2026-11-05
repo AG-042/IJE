@@ -297,7 +297,8 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
         {active || status === "active" ? (
           <div className="active-plan-confirmation" ref={confirmationRef} tabIndex={-1} role="status">
             <CheckIcon size={22} weight="bold" aria-hidden="true" />
-            <div><strong>Your game plan is active.</strong><span>You can keep reviewing it here. Your learning workspace comes next.</span></div>
+            <div><strong>Your game plan is active.</strong><span>Your journey workspace is ready whenever you are.</span></div>
+            <Link className="active-plan-link" href={`/journey/${encodeURIComponent(goalId)}`}>Open your journey <ArrowRightIcon size={17} aria-hidden="true" /></Link>
           </div>
         ) : null}
         {error ? (

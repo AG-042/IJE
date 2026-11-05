@@ -165,6 +165,8 @@ The `learning` Django app separates the MVP domain into related model groups:
 - exercises, submissions, and retained feedback versions
 - per-activity progress, competencies, and linked competency evidence
 
+An activated plan opens at `/journey/{goal_id}`. The authenticated workspace shows the active version's ordered milestones and activities, derives a suggested current step, and keeps explicit start/completion progress isolated by retained plan version. Individual activity briefs are available at `/journey/{goal_id}/activities/{activity_id}`; lesson pages and verified resource panels are intentionally deferred to the next learning-experience tasks. See [the journey workspace contract](docs/JOURNEY_WORKSPACE.md).
+
 Learner-owned records carry an explicit account owner. Model validation prevents relationships from crossing learner accounts, and database constraints protect ordering, version numbers, attempts, scores, and progress ranges.
 
 ## Working principles
