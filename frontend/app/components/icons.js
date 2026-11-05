@@ -1,15 +1,20 @@
 // Context-free SVGs work in both server and client components.
 export {
+  ArrowLeftIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
   CaretDownIcon,
   CheckIcon,
+  CheckCircleIcon,
+  ClockIcon,
   CodeIcon,
   CompassIcon,
   LightbulbIcon,
   PaintBrushIcon,
   PencilSimpleIcon,
+  PlayIcon,
   PlantIcon,
   SparkleIcon,
+  TrophyIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";

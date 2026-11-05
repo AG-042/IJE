@@ -253,3 +253,7 @@ class CurriculumGenerationRequestSerializer(StrictFieldsMixin, serializers.Seria
 
 class CurriculumQuerySerializer(StrictFieldsMixin, serializers.Serializer):
     version = serializers.UUIDField(required=False)
+
+
+class JourneyProgressRequestSerializer(StrictFieldsMixin, serializers.Serializer):
+    action = serializers.ChoiceField(choices=("start", "complete"))

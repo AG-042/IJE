@@ -5,6 +5,9 @@ from .views import (
     CurriculumDetailView,
     CurriculumGenerateView,
     GoalInterpretationView,
+    JourneyActivityDetailView,
+    JourneyActivityProgressView,
+    JourneyDetailView,
     OnboardingSessionView,
 )
 
@@ -36,5 +39,20 @@ urlpatterns = [
         "goals/<uuid:goal_id>/curriculum/versions/<uuid:version_id>/activate/",
         CurriculumActivateView.as_view(),
         name="curriculum-activate",
+    ),
+    path(
+        "goals/<uuid:goal_id>/journey/",
+        JourneyDetailView.as_view(),
+        name="journey-detail",
+    ),
+    path(
+        "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/",
+        JourneyActivityDetailView.as_view(),
+        name="journey-activity-detail",
+    ),
+    path(
+        "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/progress/",
+        JourneyActivityProgressView.as_view(),
+        name="journey-activity-progress",
     ),
 ]

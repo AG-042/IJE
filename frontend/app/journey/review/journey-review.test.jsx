@@ -144,6 +144,7 @@ describe("JourneyReview", () => {
 
     await user.click(screen.getByRole("button", { name: /Use this plan/ }));
     expect(await screen.findByText("Your game plan is active.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open your journey/ })).toHaveAttribute("href", "/journey/goal-1");
     expect(provider.activate).toHaveBeenCalledWith("goal-1", "version-1");
   });
 });
