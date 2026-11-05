@@ -47,7 +47,22 @@ class PlanVersion(LearnerOwnedModel):
     )
     version_number = models.PositiveIntegerField()
     status = models.CharField(max_length=20, choices=Status, default=Status.DRAFT)
+    title = models.CharField(max_length=200, blank=True)
+    summary = models.TextField(blank=True)
+    estimated_duration_weeks = models.PositiveSmallIntegerField(default=1)
+    learning_outcomes = models.JSONField(default=list, blank=True)
     change_summary = models.TextField(blank=True)
+    generation_request_id = models.UUIDField(null=True, blank=True)
+    provider_metadata = models.JSONField(default=dict, blank=True)
+    goal_snapshot = models.JSONField(default=dict, blank=True)
+    base_version = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="derived_versions",
+    )
+    change_request = models.TextField(blank=True)
     generation_context = models.JSONField(default=dict, blank=True)
     schema_version = models.CharField(max_length=20, default="1.0")
     published_at = models.DateTimeField(null=True, blank=True)
@@ -62,6 +77,11 @@ class PlanVersion(LearnerOwnedModel):
             models.CheckConstraint(
                 condition=Q(version_number__gte=1),
                 name="plan_version_number_gte_1",
+            ),
+            models.UniqueConstraint(
+                fields=("plan", "generation_request_id"),
+                condition=Q(generation_request_id__isnull=False),
+                name="unique_generation_request_per_plan",
             ),
         ]
 
@@ -79,6 +99,7 @@ class Milestone(LearnerOwnedModel):
         on_delete=models.CASCADE,
         related_name="milestones",
     )
+    stable_key = models.CharField(max_length=80, null=True, blank=True)
     title = models.CharField(max_length=200)
     objective = models.TextField()
     position = models.PositiveIntegerField()
@@ -89,7 +110,12 @@ class Milestone(LearnerOwnedModel):
             models.UniqueConstraint(
                 fields=("plan_version", "position"),
                 name="unique_milestone_position_per_version",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=("plan_version", "stable_key"),
+                condition=Q(stable_key__isnull=False),
+                name="unique_milestone_key_per_version",
+            ),
         ]
 
     def clean(self):
@@ -117,6 +143,7 @@ class Activity(LearnerOwnedModel):
         on_delete=models.CASCADE,
         related_name="activities",
     )
+    stable_key = models.CharField(max_length=80, null=True, blank=True)
     title = models.CharField(max_length=200)
     objective = models.TextField()
     kind = models.CharField(max_length=20, choices=Kind, default=Kind.LESSON)
@@ -124,6 +151,8 @@ class Activity(LearnerOwnedModel):
     instructions = models.TextField(blank=True)
     lesson_content = models.TextField(blank=True)
     expected_evidence = models.TextField(blank=True)
+    evidence_requirements = models.JSONField(default=list, blank=True)
+    resource_search_intents = models.JSONField(default=list, blank=True)
     estimated_minutes = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
@@ -132,7 +161,12 @@ class Activity(LearnerOwnedModel):
             models.UniqueConstraint(
                 fields=("plan_version", "position"),
                 name="unique_activity_position_per_version",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=("plan_version", "stable_key"),
+                condition=Q(stable_key__isnull=False),
+                name="unique_activity_key_per_version",
+            ),
         ]
 
     def clean(self):

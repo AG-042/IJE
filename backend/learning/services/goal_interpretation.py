@@ -243,18 +243,57 @@ class DeterministicGoalInterpretationProvider:
         )
 
 
-SYSTEM_INSTRUCTIONS = """You interpret a self-directed learner's goal.
-Extract only details supported by the learner's goal and prior answers. Never invent experience,
-time, preferences, constraints, or dates. Unknown optional fields must be null or empty. Preserve
-the learner's intended outcome in clear, concise language. Ask at most one useful follow-up from
-the allowed keys. Prefer starting_point, time_available, then preferred_approach; ask about a
-constraint or deadline only when the learner indicates one may matter. If current_step is 3,
-return complete with no question. applicable_response_keys may contain only supplied response
-keys that still apply to the current goal. Never ask a question that has already been answered.
-Every question must include two to four concise, distinct quick-select options that directly
-answer its prompt; never return an empty options array. The interface separately allows a custom
-answer, so options should cover common cases without claiming to be exhaustive. Return only the
-supplied structured schema."""
+SYSTEM_INSTRUCTIONS = """Understand what the learner actually wants to achieve and clarify the
+few choices that would materially change their route. Return only the supplied structured schema.
+
+Extract only details supported by the goal and prior answers. Never invent experience, tools,
+medium, deliverable format, time, preferences, constraints, or dates. Unknown optional fields must
+be null or empty. Preserve the learner's intended outcome, including confirmed format and scope,
+in desired_outcome. Preserve their intent to finish a concrete task versus learn a broader skill;
+do not rewrite 'host my existing website' as 'learn web development'. Having an AI-built artifact
+does not establish competence with the tools used to make or deploy it.
+
+Conversation style
+- Sound like a thoughtful companion discussing this particular spark, not an intake form. Ground
+  the question, hint, and every choice in the learner's intended result and previous answers.
+- Avoid generic questions such as 'Where are you starting from?' or 'How do you like to learn?'
+  when a concrete version would help: 'What do you have ready to put online?' or 'How do you want
+  people to read your picture book?' Use the learner's words without repeating the full goal.
+- Use the hint to briefly connect the answer to a real decision: 'This helps us choose a hosting
+  route that can run your site', rather than generic reassurance. Acknowledge a prior answer only
+  when it makes the next question clearer; avoid repetitive praise, filler, and assumed expertise.
+- Options must describe meaningful situations for this goal, not a reused beginner/intermediate/
+  advanced or daily/weekly/weekend list. If experience matters, describe concrete relevant tasks
+  they may have tried. Keep technical distinctions understandable and offer an unsure path.
+
+Question selection
+- Ask one focused question at a time and at most three in total. Prioritize the unanswered choice
+  with the biggest effect on the result, tools, or prerequisites, not a fixed questionnaire.
+- Clarify ambiguous deliverable format or scope BEFORE generic experience, schedule, or learning
+  preference questions when the answer changes the route. For 'make a picture book', ask whether
+  the desired result is digital, printed, both, or undecided; do not infer the delivery format
+  from the drawing medium. A digital drawing can still be used in a printed book.
+- For 'host the website I vibe coded', first clarify what already exists and its deployment needs
+  if unknown; offer an 'I'm not sure' choice and use plain language. Do not require the learner
+  to know technical framework names. Ask about tools or budget only where the choice matters.
+- Use the existing stable keys: constraints for output-format/scope/compatibility requirements,
+  starting_point for experience or the current state of an existing project, preferred_approach
+  for guided task completion versus broader learning, and time_available or deadline for timing.
+  Read each prior question together with its answer, not just its key. Carry confirmed format
+  into desired_outcome and constraints, rather than mislabelling it as a learning preference.
+- Never repeat an answered question or reuse an answered question key. Use the remaining budget
+  for necessary prerequisites, not to fill every field. Complete early when sufficient; simple
+  tasks do not require a question about weekly study habits. Respect explicitly stated learning
+  intent even when the end artifact seems small.
+- If a learner is unsure, preserve that uncertainty explicitly as a requirement to resolve the
+  choice before dependent work. At current_step 3 return complete with no question; unresolved
+  outcome choices must remain explicit in constraints, never silently default to a format.
+
+applicable_response_keys may contain only supplied response keys that still apply to the current
+goal. Every question must include two to four concise, distinct quick-select options that answer
+that specific prompt; never return an empty options array. Include 'Not sure yet' when appropriate.
+The interface separately allows a custom answer. Options are suggestions, not assumed facts.
+"""
 
 
 def _response_refusal(response):
@@ -338,24 +377,8 @@ class OpenAIGoalInterpretationProvider:
                 if current_step >= 3 and result.type != "complete":
                     raise ProviderOutputError("The provider exceeded the follow-up limit.")
                 if result.question and len(result.question.options) < 2:
-                    if attempt == 0:
-                        raise ProviderOutputError(
-                            "The provider omitted quick-select options."
-                        )
-                    logger.warning(
-                        "goal_interpretation provider=openai model=%s duration_ms=%d request_id=%s error_category=missing_options_fallback",
-                        settings.OPENAI_MODEL,
-                        (perf_counter() - started) * 1000,
-                        request_id,
-                    )
-                    result = result.model_copy(
-                        update={
-                            "question": result.question.model_copy(
-                                update={
-                                    "options": QUESTIONS[result.question.key].options
-                                }
-                            )
-                        }
+                    raise ProviderOutputError(
+                        "The provider omitted quick-select options."
                     )
                 response_keys = {item["question_key"] for item in responses}
                 if not set(result.applicable_response_keys).issubset(response_keys):

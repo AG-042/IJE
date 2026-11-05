@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import GoalOnboarding from "./goal-onboarding";
 
+const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+
 const QUESTIONS = [
   {
     key: "starting_point",
@@ -91,7 +94,11 @@ async function completeConversation(user) {
 }
 
 describe("GoalOnboarding", () => {
-  beforeEach(() => window.sessionStorage.clear());
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    navigation.push.mockReset();
+    vi.unstubAllGlobals();
+  });
 
   it("validates the goal and announces the loading state", async () => {
     const user = userEvent.setup();
@@ -296,18 +303,26 @@ describe("GoalOnboarding", () => {
     expect(screen.getByRole("button", { name: "Review answers" })).toHaveFocus();
   });
 
-  it("ends with an honest handoff while curriculum generation is not implemented", async () => {
+  it("saves the authoritative onboarding snapshot before opening plan review", async () => {
     const user = userEvent.setup();
     const authenticatedAuthProvider = {
       getCurrentUser: vi.fn(async () => ({ email: "learner@example.com", first_name: "Learner" })),
       signOut: vi.fn(async () => null),
     };
-    renderOnboarding({ questionProvider: createProvider(), authProvider: authenticatedAuthProvider });
+    const sessionProvider = {
+      load: vi.fn(async () => null),
+      save: vi.fn(async (session) => ({ ...session, goalId: "goal-123", goalStatus: "ready" })),
+    };
+    renderOnboarding({ questionProvider: createProvider(), authProvider: authenticatedAuthProvider, sessionProvider, navigate: navigation.push });
     await completeConversation(user);
+    await screen.findByText("Learner");
 
-    await user.click(screen.getByRole("button", { name: "Let’s make your game plan" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Game-plan generation is the next stage");
-    expect(screen.getByRole("button", { name: "Direction ready" })).toBeDisabled();
+    const handoff = screen.getByRole("button", { name: "Let’s make your game plan" });
+    await waitFor(() => expect(handoff).toBeEnabled());
+    const savesBeforeHandoff = sessionProvider.save.mock.calls.length;
+    await user.click(handoff);
+    await waitFor(() => expect(sessionProvider.save.mock.calls.length).toBeGreaterThan(savesBeforeHandoff));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/journey/review?goal=goal-123&start=1"));
   });
 
   it("invites an anonymous learner to sign in or create an account before handoff", async () => {
@@ -321,6 +336,29 @@ describe("GoalOnboarding", () => {
     expect(within(dialog).getByRole("button", { name: "Create account and save" })).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Already have an account? Sign in" }));
     expect(screen.getByRole("dialog", { name: "Welcome back" })).toBeInTheDocument();
+  });
+
+  it("resumes the pending game-plan handoff after account creation", async () => {
+    const user = userEvent.setup();
+    const sessionProvider = {
+      load: vi.fn(async () => null),
+      save: vi.fn(async (session) => ({ ...session, goalId: "goal-after-auth", goalStatus: "ready" })),
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ email: "new@example.com", first_name: "New" }), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    })));
+    renderOnboarding({ questionProvider: createProvider(), sessionProvider, navigate: navigation.push });
+    await completeConversation(user);
+    await user.click(screen.getByRole("button", { name: "Let’s make your game plan" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Create your IJE account" });
+    await user.type(within(dialog).getByLabelText("Email"), "new@example.com");
+    await user.type(within(dialog).getByLabelText("Password"), "strong-passphrase");
+    await user.click(within(dialog).getByRole("button", { name: "Create account and save" }));
+
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/journey/review?goal=goal-after-auth&start=1"));
+    expect(sessionProvider.save).toHaveBeenCalled();
   });
 
   it("restores an anonymous completed conversation after a reload", async () => {

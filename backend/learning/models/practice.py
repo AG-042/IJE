@@ -11,9 +11,11 @@ class Exercise(LearnerOwnedModel):
         on_delete=models.CASCADE,
         related_name="exercises",
     )
+    stable_key = models.CharField(max_length=80, null=True, blank=True)
     title = models.CharField(max_length=200)
     instructions = models.TextField()
     rubric = models.JSONField(default=list, blank=True)
+    evidence_keys = models.JSONField(default=list, blank=True)
     expected_evidence = models.TextField(blank=True)
     position = models.PositiveIntegerField(default=0)
     max_attempts = models.PositiveIntegerField(null=True, blank=True)
@@ -24,6 +26,11 @@ class Exercise(LearnerOwnedModel):
             models.UniqueConstraint(
                 fields=("activity", "position"),
                 name="unique_exercise_position_per_activity",
+            ),
+            models.UniqueConstraint(
+                fields=("activity", "stable_key"),
+                condition=Q(stable_key__isnull=False),
+                name="unique_exercise_key_per_activity",
             ),
             models.CheckConstraint(
                 condition=Q(max_attempts__isnull=True) | Q(max_attempts__gte=1),

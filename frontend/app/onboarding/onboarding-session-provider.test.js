@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadOnboardingSession, saveOnboardingSession } from "./onboarding-session-provider";
 
 const SESSION = {
+  goalId: "86a96755-a903-460c-9bb2-8ce45cfca013",
+  goalStatus: "clarifying",
   clientDraftId: "0d58fa51-373b-469c-a40f-1da706e21f00",
   goal: "I want to learn data analysis for clearer reports",
   responses: [{
@@ -39,6 +41,8 @@ const SESSION = {
 
 function apiSession() {
   return {
+    goal_id: SESSION.goalId,
+    goal_status: SESSION.goalStatus,
     client_draft_id: SESSION.clientDraftId,
     goal: SESSION.goal,
     responses: [{

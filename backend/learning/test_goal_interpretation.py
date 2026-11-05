@@ -214,13 +214,23 @@ class GoalInterpretationProviderTests(SimpleTestCase):
         self.assertEqual(len(result.question.options), 2)
 
     @override_settings(OPENAI_API_KEY="test-key")
-    def test_repeated_empty_options_use_stable_question_choices(self):
+    def test_missing_format_choices_fail_instead_of_using_unrelated_generic_choices(self):
+        question = valid_interpretation(
+            type="question",
+            missing_fields=["constraints"],
+            question={
+                "key": "constraints",
+                "prompt": "Should your picture book be digital or printed?",
+                "hint": "Choose the format you want readers to use.",
+                "options": [],
+            },
+        )
         responses = FakeResponses(
             [
-                SimpleNamespace(output_parsed=question_interpretation([])),
+                SimpleNamespace(output_parsed=question),
                 SimpleNamespace(
-                    output_parsed=question_interpretation([]),
-                    _request_id="req_options_fallback",
+                    output_parsed=question,
+                    _request_id="req_options_missing",
                 ),
             ]
         )
@@ -231,16 +241,15 @@ class GoalInterpretationProviderTests(SimpleTestCase):
         with self.assertLogs(
             "learning.services.goal_interpretation", level="WARNING"
         ) as logs:
-            result = provider.interpret(
-                goal="I want to learn how to grow herbs in my outdoor space",
-                responses=[],
-                current_step=0,
-            )
+            with self.assertRaises(ProviderOutputError):
+                provider.interpret(
+                    goal="I want to create my first picture book",
+                    responses=[],
+                    current_step=0,
+                )
 
         self.assertEqual(len(responses.calls), 2)
-        self.assertGreaterEqual(len(result.question.options), 2)
-        self.assertEqual(result.question.options[0].value, "brand_new")
-        self.assertIn("error_category=missing_options_fallback", logs.output[0])
+        self.assertIn("error_category=invalid_output", logs.output[0])
 
     @override_settings(OPENAI_API_KEY="test-key")
     def test_refusal_is_not_retried(self):

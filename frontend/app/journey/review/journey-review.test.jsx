@@ -1,0 +1,149 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import JourneyReview from "./journey-review";
+
+const CURRICULUM = {
+  goalId: "goal-1",
+  plan: {
+    id: "plan-1",
+    title: "Data route",
+    summary: "A useful route",
+    activeVersionId: null,
+    versions: [{ id: "version-1", versionNumber: 1, status: "draft", title: "Data route", changeRequest: null }],
+    selectedVersion: {
+      id: "version-1",
+      versionNumber: 1,
+      status: "draft",
+      title: "Data route",
+      summary: "A useful route",
+      estimatedDurationWeeks: 4,
+      learningOutcomes: ["Build a dashboard"],
+      milestones: [{
+        id: "milestone-1",
+        key: "foundation",
+        position: 1,
+        title: "Foundation",
+        objective: "Learn the essentials",
+        activities: [{
+          id: "activity-1",
+          key: "first-practice",
+          position: 1,
+          kind: "practice",
+          title: "Try an analysis",
+          objective: "Apply one technique",
+          instructions: "Complete the practice",
+          estimatedMinutes: 45,
+          expectedEvidence: [{ key: "artifact", description: "A chart", successCriteria: ["Readable"] }],
+          resourceSearches: [{ key: "guide", title: "A guide", purpose: "Explain the technique" }],
+          exercises: [{ key: "practice-exercise", title: "Create a chart", instructions: "Make it", rubric: [{ key: "clear", label: "Clarity", description: "Readable chart", weightPercent: 100 }] }],
+        }],
+      }],
+    },
+  },
+};
+
+function missingError() {
+  const error = new Error("No plan yet");
+  error.status = 404;
+  return error;
+}
+
+function createProvider(overrides = {}) {
+  return {
+    activate: vi.fn(async () => ({ ...CURRICULUM, plan: { ...CURRICULUM.plan, activeVersionId: "version-1", selectedVersion: { ...CURRICULUM.plan.selectedVersion, status: "published" } } })),
+    createRequestId: vi.fn(() => "request-1"),
+    generate: vi.fn(async () => CURRICULUM),
+    load: vi.fn(async () => CURRICULUM),
+    ...overrides,
+  };
+}
+
+describe("JourneyReview", () => {
+  it("generates after a missing plan and renders the complete nested review", async () => {
+    let finish;
+    const provider = createProvider({
+      load: vi.fn(async () => { throw missingError(); }),
+      generate: vi.fn(() => new Promise((resolve) => { finish = resolve; })),
+    });
+    render(<JourneyReview goalId="goal-1" startGeneration provider={provider} />);
+
+    expect(await screen.findByRole("heading", { name: "Sketching your route…" })).toBeInTheDocument();
+    finish(CURRICULUM);
+    const title = await screen.findByRole("heading", { name: "Data route" });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(screen.getByRole("heading", { name: "Foundation" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Try an analysis" })).toBeInTheDocument();
+    expect(screen.getByText("A chart")).toBeInTheDocument();
+    expect(screen.getByText("Explain the technique")).toBeInTheDocument();
+    expect(screen.getByText(/Readable chart · 100%/)).toBeInTheDocument();
+    expect(provider.generate).toHaveBeenCalledWith("goal-1", { requestId: "request-1", baseVersionId: null, changeRequest: "" });
+  });
+
+  it("shares initialization across development Strict Mode effects", async () => {
+    const provider = createProvider({
+      load: vi.fn(async () => { throw missingError(); }),
+    });
+
+    render(
+      <StrictMode>
+        <JourneyReview goalId="goal-1" startGeneration provider={provider} />
+      </StrictMode>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Data route" })).toBeInTheDocument();
+    expect(provider.load).toHaveBeenCalledTimes(1);
+    expect(provider.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves an adjustment draft and retries the exact failed request", async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    const provider = createProvider({
+      createRequestId: vi.fn(() => "request-adjust"),
+      generate: vi.fn(async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("A temporary sketching problem");
+        return CURRICULUM;
+      }),
+    });
+    render(<JourneyReview goalId="goal-1" provider={provider} />);
+    await screen.findByRole("heading", { name: "Data route" });
+    await user.click(screen.getByRole("button", { name: /Adjust this plan/ }));
+    const note = screen.getByLabelText(/What would you like to change/);
+    await user.type(note, "More visual exercises");
+    await user.click(screen.getByRole("button", { name: "Sketch another version" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A temporary sketching problem");
+    expect(screen.getByLabelText(/What would you like to change/)).toHaveValue("More visual exercises");
+    const failedRequest = provider.generate.mock.calls[0][1];
+    await user.click(screen.getByRole("button", { name: "Try the same request again" }));
+    await screen.findByRole("heading", { name: "Data route" });
+    expect(provider.generate.mock.calls[1][1]).toEqual(failedRequest);
+  });
+
+  it("loads retained versions and explicitly activates the selected plan", async () => {
+    const user = userEvent.setup();
+    const withVersions = {
+      ...CURRICULUM,
+      plan: {
+        ...CURRICULUM.plan,
+        versions: [
+          ...CURRICULUM.plan.versions,
+          { ...CURRICULUM.plan.versions[0], id: "version-0", versionNumber: 0, status: "superseded" },
+        ],
+      },
+    };
+    const provider = createProvider({ load: vi.fn(async (_goalId, versionId) => versionId ? CURRICULUM : withVersions) });
+    render(<JourneyReview goalId="goal-1" provider={provider} />);
+    await screen.findByRole("heading", { name: "Data route" });
+    await user.selectOptions(screen.getByLabelText("Plan version"), "version-0");
+    await waitFor(() => expect(provider.load).toHaveBeenCalledWith("goal-1", "version-0"));
+
+    await user.click(screen.getByRole("button", { name: /Use this plan/ }));
+    expect(await screen.findByText("Your game plan is active.")).toBeInTheDocument();
+    expect(provider.activate).toHaveBeenCalledWith("goal-1", "version-1");
+  });
+});

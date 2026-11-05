@@ -65,7 +65,7 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 8. Generate and version personalized plans
 
-**Status:** To do  
+**Status:** Done
 **Deliverable:** Generate a plan from saved onboarding information and retain revisions.
 
 **Acceptance criteria:** A learner can review the generated plan; regeneration creates a new version without deleting the old one; the active version is clear.

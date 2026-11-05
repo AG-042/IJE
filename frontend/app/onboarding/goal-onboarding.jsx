@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, ArrowUpRightIcon, CaretDownIcon, CheckIcon, PencilSimpleIcon, XIcon } from "../components/icons";
@@ -133,7 +134,9 @@ export default function GoalOnboarding({
   questionProvider = getNextOnboardingStep,
   authProvider = DEFAULT_AUTH_PROVIDER,
   sessionProvider = DEFAULT_SESSION_PROVIDER,
+  navigate,
 }) {
+  const router = useRouter();
   const [goalDraft, setGoalDraft] = useState(initialGoal);
   const [goal, setGoal] = useState("");
   const [goalError, setGoalError] = useState("");
@@ -152,6 +155,8 @@ export default function GoalOnboarding({
   const [interpretationEdit, setInterpretationEdit] = useState(null);
   const [interpretationError, setInterpretationError] = useState("");
   const [readyNotice, setReadyNotice] = useState(false);
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffError, setHandoffError] = useState("");
   const [authStatus, setAuthStatus] = useState("loading");
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -169,9 +174,16 @@ export default function GoalOnboarding({
   const clientDraftIdRef = useRef(null);
   const saveQueueRef = useRef(Promise.resolve());
   const hasLocalActivityRef = useRef(Boolean(initialGoal));
+  const pendingGamePlanRef = useRef(false);
 
   const isBusy = status === "loading" || status === "retrying";
   const stage = status === "complete" ? 3 : goal ? 2 : 1;
+
+  function openPlanReview(goalId) {
+    const href = `/journey/review?goal=${encodeURIComponent(goalId)}&start=1`;
+    if (navigate) navigate(href);
+    else router.push(href);
+  }
 
   useEffect(() => {
     if (status === "awaiting" && !editContext) questionHeadingRef.current?.focus();
@@ -552,8 +564,12 @@ export default function GoalOnboarding({
     setAuthOpen(false);
 
     if (goal && interpretation) {
-      const saved = await queueSnapshotSave(currentSnapshot(), true).catch(() => null);
+      const saved = await queueSnapshotSave(currentSnapshot(), true);
       if (saved) clearBrowserDraft();
+      if (pendingGamePlanRef.current && saved?.goalId) {
+        pendingGamePlanRef.current = false;
+        openPlanReview(saved.goalId);
+      }
       return;
     }
 
@@ -574,13 +590,23 @@ export default function GoalOnboarding({
     clientDraftIdRef.current = null;
   }
 
-  function handleGamePlan() {
+  async function handleGamePlan() {
+    setHandoffError("");
     if (authStatus !== "authenticated") {
+      pendingGamePlanRef.current = true;
       openAuth("register");
       return;
     }
-    queueSnapshotSave(currentSnapshot(), true).catch(() => null);
-    setReadyNotice(true);
+    setHandoffBusy(true);
+    try {
+      const saved = await queueSnapshotSave(currentSnapshot(), true);
+      if (!saved?.goalId) throw new Error("Your goal was saved without a plan reference. Please try again.");
+      openPlanReview(saved.goalId);
+    } catch (error) {
+      setHandoffError(error?.message || "We couldn’t save your direction. Nothing was lost—please try again.");
+    } finally {
+      setHandoffBusy(false);
+    }
   }
 
   function sessionMessage() {
@@ -694,8 +720,9 @@ export default function GoalOnboarding({
         ) : isBusy ? (
           <section className="question-stage loading-stage" aria-live="polite" aria-busy="true">
             <IjeCompanion expression="thinking" />
-            <p className="prompt-kicker">One moment</p>
+            <p className="prompt-kicker">Your spark</p>
             <h1>{status === "retrying" ? "Let’s catch that thought again…" : "Finding the next useful question…"}</h1>
+            <p className="question-hint">{goal || goalDraft}</p>
             <div className="thinking-line" role="status">
               <span /><span /><span />
             </div>
@@ -741,7 +768,7 @@ export default function GoalOnboarding({
         ) : (status === "awaiting" || status === "failed") && currentQuestion ? (
           <section className="question-stage" aria-labelledby="current-question">
             <IjeCompanion expression={expression} />
-            <p className="prompt-kicker">A little context</p>
+            <p className="prompt-kicker">{interpretation?.skillArea || "Your spark"}</p>
             <h1 id="current-question" ref={questionHeadingRef} tabIndex={-1}>{currentQuestion.prompt}</h1>
             <p className="question-hint">{currentQuestion.hint}</p>
             {requestError ? (
@@ -849,16 +876,12 @@ export default function GoalOnboarding({
               className="game-plan-button"
               type="button"
               onClick={handleGamePlan}
-              disabled={readyNotice}
+              disabled={handoffBusy || authStatus === "loading"}
             >
-              {readyNotice ? "Direction ready" : "Let’s make your game plan"}
+              {handoffBusy ? "Saving your direction…" : authStatus === "loading" ? "Checking your account…" : "Let’s make your game plan"}
               <ArrowUpRightIcon size={20} aria-hidden="true" />
             </button>
-            {readyNotice ? (
-              <p className="ready-notice" role="status">
-                Your direction is ready. Game-plan generation is the next stage of the MVP.
-              </p>
-            ) : null}
+            {handoffError ? <p className="ready-notice field-error" role="alert">{handoffError}</p> : null}
           </section>
         ) : null}
       </main>

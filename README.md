@@ -18,11 +18,12 @@ The first release is a private MVP for testing whether learners can move from a 
 - [Product and MVP plan](docs/PRODUCT_PLAN.md) — product direction, scope, learning flow, architecture, quality standards, and rollout.
 - [Development backlog](docs/DEVELOPMENT_BACKLOG.md) — 18 MVP tasks with deliverables and acceptance criteria.
 - [Curriculum generation contract](docs/CURRICULUM_SCHEMA.md) — the validated journey, evidence, rubric, and resource-search schema used before persistence.
+- [Curriculum generation and versioning](docs/CURRICULUM_GENERATION.md) — provider configuration, authenticated APIs, retries, and the draft-to-active lifecycle.
 - [GitHub project board](https://github.com/users/AG-042/projects/1/views/1) — live task status.
 
 ## Current state
 
-The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password and Google account access, JWT authentication, a protected current-user endpoint, and a public stateless goal-interpretation endpoint. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app includes a public conversational goal-entry flow at `/onboarding` with adaptive follow-ups, an editable interpretation review, and authenticated resume support.
+The Django API and Next.js web app are scaffolded. The API uses PostgreSQL for persistent storage and provides email/password and Google account access, JWT authentication, a protected current-user endpoint, public stateless goal interpretation, and authenticated curriculum generation with retained versions. The initial learner-owned data model covers goals, onboarding, versioned curricula, activities, resources, tutoring, practice, feedback, and progress. The web app includes a public conversational goal-entry flow at `/onboarding`, an editable interpretation review, authenticated resume support, and a dedicated plan review and activation flow at `/journey/review`.
 
 ## Local development
 

@@ -52,6 +52,8 @@ async function read(response) {
     throw error;
   }
   return {
+    goalId: payload.goal_id,
+    goalStatus: payload.goal_status,
     clientDraftId: payload.client_draft_id,
     goal: payload.goal,
     responses: payload.responses.map(mapResponseFromApi),
