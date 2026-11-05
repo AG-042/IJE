@@ -43,7 +43,7 @@ function LoadingRoute({ retrying = false }) {
       <IjeCompanion expression="thinking" />
       <p className="prompt-kicker">A route made for you</p>
       <h1 id="journey-loading-title">{retrying ? "Sketching that route again…" : "Sketching your route…"}</h1>
-      <p>IJE is turning your direction into practical milestones, evidence, and small projects.</p>
+      <p>IJE is shaping the steps you need to reach your goal.</p>
       <div className="thinking-line" aria-hidden="true"><span /><span /><span /></div>
       <span className="sr-only" role="status">Your personalized game plan is being prepared.</span>
     </main>
@@ -122,6 +122,12 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
 
   const selected = curriculum?.plan.selectedVersion;
   const active = selected && curriculum.plan.activeVersionId === selected.id;
+  const activities = selected?.milestones.flatMap((milestone) => milestone.activities) || [];
+  const totalMinutes = activities.reduce((total, activity) => total + (activity.estimatedMinutes || 0), 0);
+  const effort = totalMinutes < 60
+    ? `${totalMinutes} min`
+    : `${Math.floor(totalMinutes / 60)} hr${totalMinutes % 60 ? ` ${totalMinutes % 60} min` : ""}`;
+  const singleStage = selected?.milestones.length === 1;
 
   useEffect(() => {
     let activeEffect = true;
@@ -279,7 +285,8 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
             <div className="journey-plan-kicker">
               <VersionBadge status={active ? "active" : selected.status} />
               <span>Version {selected.versionNumber}</span>
-              <span>{selected.estimatedDurationWeeks} weeks</span>
+              {totalMinutes > 0 ? <span>About {effort} of activity time</span> : null}
+              {selected.estimatedDurationWeeks > 1 ? <span>Suggested pace: {selected.estimatedDurationWeeks} weeks</span> : null}
             </div>
             <h1 ref={titleRef} tabIndex={-1}>{selected.title}</h1>
             <p>{selected.summary}</p>
@@ -305,12 +312,12 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
           <ul>{selected.learningOutcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}</ul>
         </section>
 
-        <section className="journey-milestones" aria-label="Learning milestones">
+        <section className="journey-milestones" aria-label={singleStage ? "Your steps" : "Plan stages"}>
           {selected.milestones.map((milestone) => (
             <section className="journey-milestone" key={milestone.key}>
               <header>
                 <span>{String(milestone.position).padStart(2, "0")}</span>
-                <div><p className="prompt-kicker">Milestone {milestone.position}</p><h2>{milestone.title}</h2><p>{milestone.objective}</p></div>
+                <div><p className="prompt-kicker">{singleStage ? `${activities.length} steps` : `Stage ${milestone.position}`}</p><h2>{milestone.title}</h2><p>{milestone.objective}</p></div>
               </header>
               <div className="journey-activity-list">
                 {milestone.activities.map((activity) => <ActivityCard activity={activity} key={activity.key} />)}

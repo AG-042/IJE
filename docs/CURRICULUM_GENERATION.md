@@ -23,6 +23,49 @@ The provider input contains only the saved goal interpretation, constraints, tim
 
 OpenAI Structured Outputs can return refusals or incomplete responses outside the expected schema, so those cases are handled separately and are not retried internally. A locally invalid or relationally inconsistent curriculum is retried once. Timeouts, rate limits, refusals, incomplete responses, and other provider failures return recoverable API errors to the browser. This follows the [official OpenAI Structured Outputs guidance](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
 
+## Learning progression
+
+Onboarding prioritizes decisions that change the result, such as digital versus printed output,
+before generic schedule or learning-preference questions. It keeps the three-question maximum,
+uses `constraints` for format/scope requirements and `starting_point` for existing project context,
+and carries confirmed choices into the saved interpretation. Unknown choices remain explicit;
+they are resolved before dependent work instead of silently defaulting to a format. Questions
+with missing choices are retried once, then fail recoverably rather than being paired with generic
+choices that may not answer the dynamic question.
+Question wording, hints, and quick choices must reflect the particular goal and prior answers;
+the hint explains how the answer changes the route. The deterministic onboarding provider remains
+a generic demo scaffold. The onboarding screen shows the spark during loading and the interpreted
+subject beside each follow-up rather than a fixed generic context label.
+
+Plan shape follows intent and dependencies: bounded tasks get a short preparation/action/check
+route, substantial projects get deliverable stages, and broader learning goals get progressive
+instruction and practice. Beginner status adds guidance without automatically adding a course.
+All shapes share the existing curriculum contract; these are prompt decisions, not new stored
+plan types. A sub-week task uses the schema's one-week minimum, while the review screen shows
+summed activity effort in minutes/hours and shows week-based pacing only above one week.
+
+The OpenAI prompt requires beginner plans to introduce essential concepts, guide tool or material
+selection, and include setup with an observable readiness check before dependent practice. It
+uses small guided examples and practice as appropriate to the goal, with
+prerequisites named in activity instructions. Existing projects and project-based preferences do
+not imply technical competence. Experienced learners receive only the readiness checks they need.
+
+Unknown equipment, budget, or platform must remain unknown; tool recommendations are conditional
+and their current suitability is a resource-verification task. Learner corrections take precedence
+over a prior plan, and regeneration must repair prerequisite gaps rather than preserving them.
+Task 10 expands the planned lessons and Task 11 verifies resources; required setup and foundation
+activities must already be present in the generated curriculum. This is prompt guidance, not a
+semantic guarantee provided by schema validation. Existing saved versions are unchanged until the
+learner regenerates a plan.
+
+For prompt evaluation, review a generated beginner illustration plan for tool-choice guidance,
+setup/save/reopen evidence, and basic drawing instruction before character/story work. Also check
+a beginner hosting plan for project-type identification before hosting choices, and an experienced
+learner's plan for unnecessary introductory work. Check schema validity separately from these
+learning-quality criteria. Live evaluations should not save or activate a version automatically.
+Also verify that an ambiguous picture-book goal asks about the intended output format first,
+and that a bounded deployment task produces a short route instead of a general development course.
+
 ## Authenticated API
 
 - `GET /api/v1/goals/{goal_id}/curriculum/?version={version_id}` returns plan metadata, the active version ID, the selected full version, and summaries of all retained versions.

@@ -720,8 +720,9 @@ export default function GoalOnboarding({
         ) : isBusy ? (
           <section className="question-stage loading-stage" aria-live="polite" aria-busy="true">
             <IjeCompanion expression="thinking" />
-            <p className="prompt-kicker">One moment</p>
+            <p className="prompt-kicker">Your spark</p>
             <h1>{status === "retrying" ? "Let’s catch that thought again…" : "Finding the next useful question…"}</h1>
+            <p className="question-hint">{goal || goalDraft}</p>
             <div className="thinking-line" role="status">
               <span /><span /><span />
             </div>
@@ -767,7 +768,7 @@ export default function GoalOnboarding({
         ) : (status === "awaiting" || status === "failed") && currentQuestion ? (
           <section className="question-stage" aria-labelledby="current-question">
             <IjeCompanion expression={expression} />
-            <p className="prompt-kicker">A little context</p>
+            <p className="prompt-kicker">{interpretation?.skillArea || "Your spark"}</p>
             <h1 id="current-question" ref={questionHeadingRef} tabIndex={-1}>{currentQuestion.prompt}</h1>
             <p className="question-hint">{currentQuestion.hint}</p>
             {requestError ? (
