@@ -81,7 +81,7 @@ See the [product and MVP plan](PRODUCT_PLAN.md) for scope, learning flow, archit
 
 ### 10. Build lesson pages and resource panels
 
-**Status:** To do  
+**Status:** Done
 **Deliverable:** Present lessons and supporting resources in an activity view.
 
 **Acceptance criteria:** Lesson content is readable and tied to the activity objective; each resource shows its source and a working link where available.

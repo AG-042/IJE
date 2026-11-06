@@ -19,6 +19,7 @@ The first release is a private MVP for testing whether learners can move from a 
 - [Development backlog](docs/DEVELOPMENT_BACKLOG.md) — 18 MVP tasks with deliverables and acceptance criteria.
 - [Curriculum generation contract](docs/CURRICULUM_SCHEMA.md) — the validated journey, evidence, rubric, and resource-search schema used before persistence.
 - [Curriculum generation and versioning](docs/CURRICULUM_GENERATION.md) — provider configuration, authenticated APIs, retries, and the draft-to-active lifecycle.
+- [Adaptive lesson experience](docs/LESSON_EXPERIENCE.md) — lesson generation, saved Markdown, provider settings, retries, and the verified-resource boundary.
 - [GitHub project board](https://github.com/users/AG-042/projects/1/views/1) — live task status.
 
 ## Current state
@@ -165,7 +166,7 @@ The `learning` Django app separates the MVP domain into related model groups:
 - exercises, submissions, and retained feedback versions
 - per-activity progress, competencies, and linked competency evidence
 
-An activated plan opens at `/journey/{goal_id}`. The authenticated workspace shows the active version's ordered milestones and activities, derives a suggested current step, and keeps explicit start/completion progress isolated by retained plan version. Individual activity briefs are available at `/journey/{goal_id}/activities/{activity_id}`; lesson pages and verified resource panels are intentionally deferred to the next learning-experience tasks. See [the journey workspace contract](docs/JOURNEY_WORKSPACE.md).
+An activated plan opens at `/journey/{goal_id}`. The authenticated workspace shows the active version's ordered milestones and activities, derives a suggested current step, and keeps explicit start/completion progress isolated by retained plan version. Individual activity pages at `/journey/{goal_id}/activities/{activity_id}` keep the action brief immediately available, generate and save one adaptive lesson on first open, and show only verified supporting resources. See [the journey workspace contract](docs/JOURNEY_WORKSPACE.md) and [lesson experience contract](docs/LESSON_EXPERIENCE.md).
 
 Learner-owned records carry an explicit account owner. Model validation prevents relationships from crossing learner accounts, and database constraints protect ordering, version numbers, attempts, scores, and progress ranges.
 

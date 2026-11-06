@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  createLessonRequestId,
+  generateJourneyLesson,
   loadJourney,
   loadJourneyActivity,
   mapJourneyActivityFromApi,
@@ -47,6 +49,8 @@ const DETAIL_PAYLOAD = {
     instructions: "Connect the repository.",
     expected_evidence: [{ key: "url", kind: "artifact", description: "A live URL", success_criteria: ["Loads"] }],
     exercises: [{ id: "exercise-1", key: "check", position: 1, title: "Check it", instructions: "Open the URL", evidence_keys: ["url"], rubric: [{ key: "works", label: "Works", description: "It loads", evidence_key: "url", weight_percent: 100 }], max_attempts: 3 }],
+    lesson: { available: true, content: "## Make the first move", schema_version: "1.0", generated_at: "2026-11-06T10:00:00Z" },
+    resources: [{ id: "resource-1", title: "Deployment guide", url: "https://example.com/guide", source_name: "Example Docs", description: "A verified guide", position: 1, verified_at: "2026-11-06T09:00:00Z" }],
   },
   navigation: { previous_activity_id: "activity-1", next_activity_id: null, activity_number: 2, total_activities: 2 },
 };
@@ -60,6 +64,8 @@ describe("journey provider", () => {
     expect(journey.milestones[0].activities[0].progress.isCurrent).toBe(true);
     expect(detail.activity.expectedEvidence[0].successCriteria).toEqual(["Loads"]);
     expect(detail.activity.exercises[0].rubric[0].weightPercent).toBe(100);
+    expect(detail.activity.lesson.content).toContain("Make the first move");
+    expect(detail.activity.resources[0].sourceName).toBe("Example Docs");
     expect(detail.navigation.previousActivityId).toBe("activity-1");
   });
 
@@ -76,7 +82,15 @@ describe("journey provider", () => {
     const call = fetchMock.mock.calls.at(-1);
     expect(call[0]).toContain("/progress");
     expect(JSON.parse(call[1].body)).toEqual({ action: "complete" });
+    await generateJourneyLesson("goal-1", "activity-2", "request-1");
+    const lessonCall = fetchMock.mock.calls.at(-1);
+    expect(lessonCall[0]).toContain("/lesson/generate");
+    expect(JSON.parse(lessonCall[1].body)).toEqual({ request_id: "request-1" });
     fetchMock.mockRestore();
+  });
+
+  it("creates stable-shaped lesson request IDs", () => {
+    expect(createLessonRequestId()).toEqual(expect.any(String));
   });
 
   it("preserves stable API error codes", async () => {

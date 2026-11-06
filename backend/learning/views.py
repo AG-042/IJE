@@ -12,6 +12,7 @@ from .serializers import (
     CurriculumQuerySerializer,
     GoalInterpretationRequestSerializer,
     JourneyProgressRequestSerializer,
+    LessonGenerationRequestSerializer,
     OnboardingSessionSerializer,
     serialize_onboarding_session,
 )
@@ -45,6 +46,16 @@ from .services.journey_workspace import (
     get_journey,
     get_journey_activity,
     update_activity_progress,
+)
+from .services.lesson_content import generate_activity_lesson
+from .services.lesson_generation import (
+    LessonProviderConfigurationError,
+    LessonProviderIncompleteError,
+    LessonProviderOutputError,
+    LessonProviderRateLimitError,
+    LessonProviderRefusalError,
+    LessonProviderTimeoutError,
+    LessonProviderUnavailableError,
 )
 
 
@@ -310,3 +321,70 @@ class JourneyActivityProgressView(APIView):
         except JourneyActivityNotFoundError as error:
             raise NotFound("Activity not found.") from error
         return Response(payload)
+
+
+class JourneyActivityLessonGenerateView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "lesson_generation"
+
+    def post(self, request, goal_id, activity_id):
+        goal = _owned_goal(request, goal_id)
+        serializer = LessonGenerationRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            payload, created = generate_activity_lesson(
+                goal=goal,
+                activity_id=activity_id,
+                request_id=serializer.validated_data["request_id"],
+            )
+        except JourneyNotReadyError as error:
+            raise _journey_not_ready() from error
+        except JourneyActivityNotFoundError as error:
+            raise NotFound("Activity not found.") from error
+        except LessonProviderConfigurationError as error:
+            raise CurriculumApiError(
+                "lesson_generation_not_configured",
+                "Lesson generation is not configured.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        except LessonProviderRefusalError as error:
+            raise CurriculumApiError(
+                "lesson_generation_refused",
+                "We could not create this lesson. Please try another activity.",
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            ) from error
+        except LessonProviderIncompleteError as error:
+            raise CurriculumApiError(
+                "lesson_generation_incomplete",
+                "The lesson stopped before it was complete. Please try again.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from error
+        except LessonProviderOutputError as error:
+            raise CurriculumApiError(
+                "invalid_lesson",
+                "The generated lesson was incomplete or inconsistent. Please try again.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from error
+        except LessonProviderTimeoutError as error:
+            raise CurriculumApiError(
+                "lesson_generation_timeout",
+                "Lesson generation took too long. Please try again.",
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            ) from error
+        except LessonProviderRateLimitError as error:
+            raise CurriculumApiError(
+                "lesson_provider_rate_limited",
+                "The lesson service is busy. Please try again shortly.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        except LessonProviderUnavailableError as error:
+            raise CurriculumApiError(
+                "lesson_generation_unavailable",
+                "Lesson generation is temporarily unavailable. Please try again.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ) from error
+        return Response(
+            payload,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )

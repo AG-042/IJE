@@ -94,6 +94,21 @@ export function mapJourneyActivityFromApi(payload) {
         })),
         maxAttempts: exercise.max_attempts,
       })),
+      lesson: {
+        available: Boolean(payload.activity.lesson?.available),
+        content: payload.activity.lesson?.content || null,
+        schemaVersion: payload.activity.lesson?.schema_version || null,
+        generatedAt: payload.activity.lesson?.generated_at || null,
+      },
+      resources: (payload.activity.resources || []).map((resource) => ({
+        id: resource.id,
+        title: resource.title,
+        url: resource.url,
+        sourceName: resource.source_name,
+        description: resource.description,
+        position: resource.position,
+        verifiedAt: resource.verified_at,
+      })),
     },
     navigation: {
       previousActivityId: payload.navigation.previous_activity_id,
@@ -138,6 +153,22 @@ export async function updateJourneyProgress(goalId, activityId, action) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
+    },
+  );
+  return read(response, mapJourneyActivityFromApi);
+}
+
+export function createLessonRequestId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+}
+
+export async function generateJourneyLesson(goalId, activityId, requestId) {
+  const response = await fetch(
+    `/api/goals/${encodeURIComponent(goalId)}/journey/activities/${encodeURIComponent(activityId)}/lesson/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ request_id: requestId }),
     },
   );
   return read(response, mapJourneyActivityFromApi);

@@ -12,8 +12,10 @@ All routes require authentication and hide goals or activities owned by another 
 
 The current activity is the most recently started in-progress activity. If none is in progress, the first incomplete activity is suggested. Overall completion is based on completed activity count, not an invented partial percentage.
 
-## Product boundary
+## Lesson and resource extension
 
-The activity page shows the generated objective, instructions, expected evidence, exercises, and progress controls. It intentionally excludes generated lesson pages and resolved resource links. Task 10 owns lesson and resource presentation; Task 11 owns retrieval and verification of the plan's resource-search intents.
+The activity page shows the generated objective, instructions, expected evidence, exercises, and progress controls immediately. On first open it also requests one adaptive lesson, saves the validated Markdown to the concrete activity, and reuses it on later visits. Lesson failure does not hide the action brief or prevent progress updates.
+
+The supporting-resource panel displays only saved, verified links. Task 10 does not retrieve or verify links; Task 11 owns that work. See [the lesson experience contract](LESSON_EXPERIENCE.md) for the generation lifecycle, provider configuration, and resource boundary.
 
 Progress belongs to the concrete activity records in a retained plan version. Activating another version shows that version's progress, and reactivating an older version restores the progress previously made against it.

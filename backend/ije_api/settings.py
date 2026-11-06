@@ -94,6 +94,7 @@ REST_FRAMEWORK = {
         "curriculum_generation": os.environ.get(
             "CURRICULUM_GENERATION_THROTTLE", "5/hour"
         ),
+        "lesson_generation": os.environ.get("LESSON_GENERATION_THROTTLE", "20/hour"),
     },
     "EXCEPTION_HANDLER": "ije_api.exceptions.api_exception_handler",
 }
@@ -118,6 +119,13 @@ CURRICULUM_TIMEOUT_SECONDS = float(
 CURRICULUM_MAX_OUTPUT_TOKENS = int(
     os.environ.get("CURRICULUM_MAX_OUTPUT_TOKENS", "12000")
 )
+LESSON_GENERATION_PROVIDER = os.environ.get(
+    "LESSON_GENERATION_PROVIDER", "deterministic"
+).lower()
+LESSON_MODEL = os.environ.get("LESSON_MODEL", "gpt-6-sol")
+LESSON_REASONING_EFFORT = os.environ.get("LESSON_REASONING_EFFORT", "medium")
+LESSON_TIMEOUT_SECONDS = float(os.environ.get("LESSON_TIMEOUT_SECONDS", "60"))
+LESSON_MAX_OUTPUT_TOKENS = int(os.environ.get("LESSON_MAX_OUTPUT_TOKENS", "6000"))
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
 
 SIMPLE_JWT = {
