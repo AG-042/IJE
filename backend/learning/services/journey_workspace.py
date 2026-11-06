@@ -11,6 +11,7 @@ from ..models import (
     Exercise,
     Milestone,
     PlanVersion,
+    Resource,
 )
 
 
@@ -47,7 +48,17 @@ def _active_version(plan):
                     Prefetch(
                         "activities",
                         queryset=Activity.objects.order_by("position").prefetch_related(
-                            Prefetch("exercises", queryset=Exercise.objects.order_by("position"))
+                            Prefetch(
+                                "exercises",
+                                queryset=Exercise.objects.order_by("position"),
+                            ),
+                            Prefetch(
+                                "resources",
+                                queryset=Resource.objects.filter(
+                                    verification_status=Resource.VerificationStatus.VERIFIED
+                                ).order_by("position", "created_at"),
+                                to_attr="verified_resources",
+                            ),
                         ),
                     )
                 ),
@@ -140,6 +151,20 @@ def _serialize_exercise(exercise):
     }
 
 
+def _serialize_resource(resource):
+    return {
+        "id": str(resource.id),
+        "title": resource.title,
+        "url": resource.url,
+        "source_name": resource.source_name,
+        "description": resource.description,
+        "position": resource.position,
+        "verified_at": (
+            resource.verified_at.isoformat() if resource.verified_at else None
+        ),
+    }
+
+
 def _serialize_activity(activity, records, current_id, *, detailed=False):
     payload = {
         "id": str(activity.id),
@@ -159,6 +184,20 @@ def _serialize_activity(activity, records, current_id, *, detailed=False):
                 "exercises": [
                     _serialize_exercise(exercise)
                     for exercise in activity.exercises.all()
+                ],
+                "lesson": {
+                    "available": bool(activity.lesson_content),
+                    "content": activity.lesson_content or None,
+                    "schema_version": activity.lesson_schema_version or None,
+                    "generated_at": (
+                        activity.lesson_generated_at.isoformat()
+                        if activity.lesson_generated_at
+                        else None
+                    ),
+                },
+                "resources": [
+                    _serialize_resource(resource)
+                    for resource in activity.verified_resources
                 ],
             }
         )

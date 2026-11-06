@@ -136,7 +136,7 @@ class JourneyWorkspaceApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
         self.assertEqual(response.data["error"]["code"], "journey_not_ready")
 
-    def test_activity_detail_contains_brief_navigation_and_no_resources(self):
+    def test_activity_detail_contains_brief_navigation_and_empty_lesson_handoff(self):
         self.client.force_authenticate(self.learner)
         response = self.client.get(
             f"{self.url}activities/{self.second.id}/"
@@ -147,6 +147,16 @@ class JourneyWorkspaceApiTests(APITestCase):
         self.assertEqual(len(response.data["activity"]["exercises"]), 1)
         self.assertNotIn("resource_searches", response.data["activity"])
         self.assertNotIn("lesson_content", response.data["activity"])
+        self.assertEqual(
+            response.data["activity"]["lesson"],
+            {
+                "available": False,
+                "content": None,
+                "schema_version": None,
+                "generated_at": None,
+            },
+        )
+        self.assertEqual(response.data["activity"]["resources"], [])
         self.assertEqual(
             response.data["navigation"]["previous_activity_id"], str(self.first.id)
         )
