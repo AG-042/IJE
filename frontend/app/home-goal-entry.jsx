@@ -17,6 +17,7 @@ const DEFAULT_SESSION_PROVIDER = { load: loadOnboardingSession, save: saveOnboar
 export default function HomeGoalEntry({
   authProvider = DEFAULT_AUTH_PROVIDER,
   sessionProvider = DEFAULT_SESSION_PROVIDER,
+  forceNewGoal = false,
 }) {
   const router = useRouter();
   const [goal, setGoal] = useState("");
@@ -24,7 +25,7 @@ export default function HomeGoalEntry({
   const [accountStatus, setAccountStatus] = useState("loading");
   const [user, setUser] = useState(null);
   const [savedSession, setSavedSession] = useState(null);
-  const [showNewGoal, setShowNewGoal] = useState(false);
+  const [showNewGoal, setShowNewGoal] = useState(forceNewGoal);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("signin");
   const inputRef = useRef(null);
@@ -84,7 +85,7 @@ export default function HomeGoalEntry({
         : await sessionProvider.load();
       if (browserDraft) clearBrowserDraft();
       setSavedSession(saved);
-      setShowNewGoal(false);
+      setShowNewGoal(forceNewGoal);
     } catch {
       setSavedSession(browserDraft);
     }
@@ -135,6 +136,8 @@ export default function HomeGoalEntry({
         ) : accountStatus === "authenticated" ? (
           <>
             <span>Welcome back, {user?.first_name || user?.email}</span>
+            <Link href="/dashboard">Dashboard</Link>
+            <Link href="/journeys">My journeys</Link>
             <button type="button" onClick={handleSignOut}>Sign out</button>
           </>
         ) : (
@@ -166,7 +169,10 @@ export default function HomeGoalEntry({
             {accountStatus === "anonymous" ? (
               <button className="secondary-button" type="button" onClick={() => openAuth("register")}>Create account and save</button>
             ) : (
-              <button className="secondary-button" type="button" onClick={() => setShowNewGoal(true)}>Start another goal</button>
+              <>
+                <Link className="secondary-button" href="/journeys">View all journeys</Link>
+                <button className="secondary-button" type="button" onClick={() => setShowNewGoal(true)}>Start another goal</button>
+              </>
             )}
           </div>
         </section>

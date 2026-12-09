@@ -72,12 +72,29 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("onboarding session provider", () => {
   it("loads and maps a saved Django snapshot", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(apiSession()), {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(apiSession()), {
       status: 200,
       headers: { "Content-Type": "application/json" },
-    })));
+    }));
+    vi.stubGlobal("fetch", fetchMock);
 
     await expect(loadOnboardingSession()).resolves.toEqual(SESSION);
+    expect(fetchMock).toHaveBeenCalledWith("/api/onboarding/session", { cache: "no-store" });
+  });
+
+  it("can load one specific saved goal", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(apiSession()), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await loadOnboardingSession("goal with spaces");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/onboarding/session?goal=goal%20with%20spaces",
+      { cache: "no-store" },
+    );
   });
 
   it("sends the full snapshot with a stable client draft ID", async () => {

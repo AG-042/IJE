@@ -101,7 +101,7 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
   return (
     <div className="journey-workspace-page">
       <header className="journey-workspace-nav">
-        <Link className="wordmark" href="/" aria-label="IJE home">IJE<span className="wordmark-dot">.</span></Link>
+        <Link className="dashboard-context-link" href="/journeys">My journeys</Link>
         <div>
           <span>{progress.completedActivities} of {progress.totalActivities} activities</span>
           <Link href={`/journey/review?goal=${encodeURIComponent(goalId)}`}>Review plan</Link>

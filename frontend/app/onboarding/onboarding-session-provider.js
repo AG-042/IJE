@@ -65,8 +65,9 @@ async function read(response) {
   };
 }
 
-export async function loadOnboardingSession() {
-  return read(await fetch("/api/onboarding/session", { cache: "no-store" }));
+export async function loadOnboardingSession(goalId = null) {
+  const query = goalId ? `?goal=${encodeURIComponent(goalId)}` : "";
+  return read(await fetch(`/api/onboarding/session${query}`, { cache: "no-store" }));
 }
 
 export async function saveOnboardingSession(session) {

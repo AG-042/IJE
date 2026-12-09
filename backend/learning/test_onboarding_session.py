@@ -110,6 +110,40 @@ class OnboardingSessionApiTests(APITestCase):
         hidden = self.client.get(self.endpoint)
         self.assertEqual(hidden.status_code, status.HTTP_204_NO_CONTENT)
 
+    def test_get_can_resume_a_specific_owned_goal(self):
+        older = Goal.objects.create(
+            learner=self.learner,
+            title="Older creative goal",
+            description="I want to learn pottery by making a useful breakfast bowl",
+            desired_outcome="Make a useful breakfast bowl",
+            skill_area="Pottery",
+            status=Goal.Status.CLARIFYING,
+            onboarding_state={"state": "awaiting", "current_step": 0},
+        )
+        Goal.objects.create(
+            learner=self.learner,
+            title="Newer goal",
+            description="I want to learn a newer and completely different skill",
+            status=Goal.Status.DRAFT,
+        )
+        self.client.force_authenticate(self.learner)
+
+        resumed = self.client.get(f"{self.endpoint}?goal={older.id}")
+
+        self.assertEqual(resumed.status_code, status.HTTP_200_OK)
+        self.assertEqual(resumed.data["goal_id"], str(older.id))
+        self.assertEqual(resumed.data["goal"], older.description)
+
+        self.client.force_authenticate(self.other)
+        hidden = self.client.get(f"{self.endpoint}?goal={older.id}")
+        self.assertEqual(hidden.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_get_rejects_unknown_query_fields(self):
+        self.client.force_authenticate(self.learner)
+        response = self.client.get(f"{self.endpoint}?unexpected=true")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], "validation_error")
+
     def test_same_client_uuid_is_isolated_per_learner(self):
         self.client.force_authenticate(self.learner)
         self.client.put(self.endpoint, self.payload(), format="json")

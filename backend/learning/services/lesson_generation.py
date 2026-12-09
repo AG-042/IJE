@@ -106,6 +106,13 @@ class LessonGenerationResult:
     provider_metadata: dict
 
 
+def _bounded_text(value, max_length):
+    text = str(value or "").strip()
+    if len(text) <= max_length:
+        return text
+    return f"{text[: max_length - 1].rstrip()}…"
+
+
 class DeterministicLessonGenerationProvider:
     name = "deterministic"
 
@@ -131,21 +138,21 @@ class DeterministicLessonGenerationProvider:
                 LessonSection(
                     heading="Orient yourself",
                     body=f"The goal of this step is to {activity['objective'].rstrip('.').lower()}. Start from what you already have and keep the scope small enough to inspect as you go.",
-                    steps=[activity["instructions"]],
+                    steps=[_bounded_text(activity["instructions"], 2500)],
                     checkpoint="Can you describe what a successful result for this activity looks like?",
                 ),
                 LessonSection(
                     heading=heading,
                     body=guidance,
                     steps=["Take the smallest useful action.", "Inspect the result before adding another change."],
-                    checkpoint=evidence_note,
+                    checkpoint=_bounded_text(evidence_note, 500),
                 ),
             ],
             takeaways=[
                 "Keep every action tied to the activity objective.",
                 "Use observable evidence instead of guessing whether the step worked.",
             ],
-            next_action=activity["instructions"],
+            next_action=_bounded_text(activity["instructions"], 500),
         )
         return LessonGenerationResult(
             draft=draft,

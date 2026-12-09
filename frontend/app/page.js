@@ -3,7 +3,9 @@ import Link from "next/link";
 import { CompassIcon, LightbulbIcon, PlantIcon, SparkleIcon } from "./components/icons";
 import HomeGoalEntry from "./home-goal-entry";
 
-export default function Home() {
+export default async function Home({ searchParams }) {
+  const params = await searchParams;
+  const forceNewGoal = params?.new === "1";
   return (
     <main className="playground-home">
       <nav className="home-nav" aria-label="Primary navigation">
@@ -26,7 +28,7 @@ export default function Home() {
         </div>
 
         <div className="home-play-zone">
-          <HomeGoalEntry />
+          <HomeGoalEntry forceNewGoal={forceNewGoal} />
         </div>
       </section>
 
