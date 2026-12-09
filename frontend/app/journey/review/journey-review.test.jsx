@@ -62,7 +62,7 @@ function createProvider(overrides = {}) {
 }
 
 describe("JourneyReview", () => {
-  it("generates after a missing plan and renders the complete nested review", async () => {
+  it("generates after a missing plan and renders a milestone-only review", async () => {
     let finish;
     const provider = createProvider({
       load: vi.fn(async () => { throw missingError(); }),
@@ -74,11 +74,17 @@ describe("JourneyReview", () => {
     finish(CURRICULUM);
     const title = await screen.findByRole("heading", { name: "Data route" });
     await waitFor(() => expect(title).toHaveFocus());
+    expect(screen.getByRole("region", { name: "Milestones" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Foundation" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Try an analysis" })).toBeInTheDocument();
-    expect(screen.getByText("A chart")).toBeInTheDocument();
-    expect(screen.getByText("Explain the technique")).toBeInTheDocument();
-    expect(screen.getByText(/Readable chart · 100%/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Foundation" })).not.toBeInTheDocument();
+    expect(screen.getByText("Learn the essentials")).toBeInTheDocument();
+    expect(screen.getByText("Milestone 1 · 1 step · 45 min")).toBeInTheDocument();
+    for (const lessonText of [
+      "Try an analysis", "Apply one technique", "Complete the practice",
+      "A chart", "A guide", "Explain the technique", "Create a chart", "Make it", /Readable chart · 100%/,
+    ]) {
+      expect(screen.queryByText(lessonText)).not.toBeInTheDocument();
+    }
     expect(provider.generate).toHaveBeenCalledWith("goal-1", { requestId: "request-1", baseVersionId: null, changeRequest: "" });
   });
 
@@ -145,6 +151,8 @@ describe("JourneyReview", () => {
     await user.click(screen.getByRole("button", { name: /Use this plan/ }));
     expect(await screen.findByText("Your game plan is active.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open your journey/ })).toHaveAttribute("href", "/journey/goal-1");
+    expect(screen.getByRole("link", { name: "Foundation" })).toHaveAttribute("href", "/journey/goal-1/activities/activity-1");
+    expect(screen.queryByText("Complete the practice")).not.toBeInTheDocument();
     expect(provider.activate).toHaveBeenCalledWith("goal-1", "version-1");
   });
 });

@@ -627,10 +627,15 @@ textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .journey-outcomes ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .journey-outcomes li { position: relative; padding-left: 1.4rem; color: var(--ink-soft); line-height: 1.55; }
 .journey-outcomes li::before { position: absolute; left: 0; top: 0.55em; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); content: ""; }
-.journey-milestones { display: grid; gap: 4rem; margin-top: 4.5rem; }
-.journey-milestone > header { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: 1.5rem; }
+.journey-milestones { display: grid; gap: 0.75rem; margin-top: 2.5rem; }
+.journey-milestones > h2 { margin: 0 0 0.25rem; font-size: 1.35rem; }
+.journey-milestone { border-block-start: 1px solid var(--line); padding-block: 0.9rem; }
+.journey-milestone > header { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0.75rem; align-items: start; }
 .journey-milestone > header > span { color: color-mix(in srgb, var(--brand) 42%, transparent); font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: 2.8rem; font-weight: 600; line-height: 1; }
-.journey-milestone h2 { margin: 0.35rem 0 0.45rem; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.05em; }
+.journey-milestone h3 { margin: 0.25rem 0 0.3rem; font-family: "Bricolage Grotesque", Arial, sans-serif; font-size: clamp(1.25rem, 4vw, 1.7rem); letter-spacing: -0.03em; }
+.journey-milestone h3 a { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--brand-ink); }
+.journey-milestone h3 a:hover { text-decoration: underline; }
+.journey-milestone h3 a svg { flex: none; }
 .journey-milestone header p:last-child { max-width: 700px; margin: 0; color: var(--ink-soft); line-height: 1.6; }
 .journey-activity-list { position: relative; display: grid; gap: 1rem; margin-left: 35px; padding-left: 35px; border-left: 1px solid var(--line); }
 .journey-activity { position: relative; padding: clamp(1.25rem, 3vw, 1.8rem); border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 10px 34px -28px color-mix(in srgb, var(--shadow-ink) 40%, transparent); }

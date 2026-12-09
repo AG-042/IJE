@@ -7,7 +7,6 @@ import IjeCompanion from "../../components/ije-companion";
 import {
   ArrowRightIcon,
   CheckIcon,
-  CompassIcon,
   PencilSimpleIcon,
   SparkleIcon,
 } from "../../components/icons";
@@ -23,13 +22,6 @@ const DEFAULT_PROVIDER = {
   createRequestId: createGenerationRequestId,
   generate: generateCurriculum,
   load: loadCurriculum,
-};
-
-const KIND_LABELS = {
-  lesson: "Explore",
-  practice: "Practice",
-  project: "Make",
-  assessment: "Reflect",
 };
 
 function VersionBadge({ status }) {
@@ -50,59 +42,33 @@ function LoadingRoute({ retrying = false }) {
   );
 }
 
-function ExerciseCard({ exercise }) {
-  return (
-    <div className="exercise-card">
-      <div className="activity-subheading"><span>Try it</span><strong>{exercise.title}</strong></div>
-      <p>{exercise.instructions}</p>
-      <ul className="rubric-list" aria-label={`Success criteria for ${exercise.title}`}>
-        {exercise.rubric.map((criterion) => (
-          <li key={criterion.key}>
-            <span>{criterion.label}</span>
-            <small>{criterion.description} · {criterion.weightPercent}%</small>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+function formatActivityTime(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} hr${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
 }
 
-function ActivityCard({ activity }) {
+function MilestoneSummary({ milestone, goalId, active }) {
+  const count = milestone.activities.length;
+  const minutes = milestone.activities.reduce((total, activity) => total + (activity.estimatedMinutes || 0), 0);
+  const firstActivityId = milestone.activities[0]?.id;
+  const href = active && firstActivityId
+    ? `/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(firstActivityId)}`
+    : null;
+
   return (
-    <article className="journey-activity">
-      <div className="activity-topline">
-        <span className={`activity-kind activity-kind-${activity.kind}`}>{KIND_LABELS[activity.kind] || activity.kind}</span>
-        <span>{activity.estimatedMinutes} min</span>
-      </div>
-      <h3>{activity.title}</h3>
-      <p className="activity-objective">{activity.objective}</p>
-      <p>{activity.instructions}</p>
-
-      <div className="activity-details-grid">
-        <section aria-label="Evidence to create">
-          <h4>What you’ll have to show</h4>
-          {activity.expectedEvidence.map((evidence) => (
-            <div className="evidence-item" key={evidence.key}>
-              <CheckIcon size={16} weight="bold" aria-hidden="true" />
-              <div><strong>{evidence.description}</strong><span>{evidence.successCriteria.join(" · ")}</span></div>
-            </div>
-          ))}
-        </section>
-        {activity.resourceSearches.length ? (
-          <section aria-label="Resource searches">
-            <h4>What IJE will look for</h4>
-            {activity.resourceSearches.map((resource) => (
-              <div className="resource-intent" key={resource.key}>
-                <CompassIcon size={17} weight="duotone" aria-hidden="true" />
-                <div><strong>{resource.title}</strong><span>{resource.purpose}</span></div>
-              </div>
-            ))}
-          </section>
-        ) : null}
-      </div>
-
-      {activity.exercises.map((exercise) => <ExerciseCard exercise={exercise} key={exercise.key} />)}
-    </article>
+    <section className="journey-milestone">
+      <header>
+        <span aria-hidden="true">{String(milestone.position).padStart(2, "0")}</span>
+        <div>
+          <p className="prompt-kicker">
+            Milestone {milestone.position} · {count} {count === 1 ? "step" : "steps"}
+            {minutes > 0 ? ` · ${formatActivityTime(minutes)}` : null}
+          </p>
+          <h3>{href ? <Link href={href}>{milestone.title}<ArrowRightIcon size={18} aria-hidden="true" /></Link> : milestone.title}</h3>
+          <p>{milestone.objective}</p>
+        </div>
+      </header>
+    </section>
   );
 }
 
@@ -124,10 +90,7 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
   const active = selected && curriculum.plan.activeVersionId === selected.id;
   const activities = selected?.milestones.flatMap((milestone) => milestone.activities) || [];
   const totalMinutes = activities.reduce((total, activity) => total + (activity.estimatedMinutes || 0), 0);
-  const effort = totalMinutes < 60
-    ? `${totalMinutes} min`
-    : `${Math.floor(totalMinutes / 60)} hr${totalMinutes % 60 ? ` ${totalMinutes % 60} min` : ""}`;
-  const singleStage = selected?.milestones.length === 1;
+  const effort = formatActivityTime(totalMinutes);
 
   useEffect(() => {
     let activeEffect = true;
@@ -313,17 +276,10 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
           <ul>{selected.learningOutcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}</ul>
         </section>
 
-        <section className="journey-milestones" aria-label={singleStage ? "Your steps" : "Plan stages"}>
+        <section className="journey-milestones" aria-labelledby="plan-milestones-title">
+          <h2 id="plan-milestones-title">Milestones</h2>
           {selected.milestones.map((milestone) => (
-            <section className="journey-milestone" key={milestone.key}>
-              <header>
-                <span>{String(milestone.position).padStart(2, "0")}</span>
-                <div><p className="prompt-kicker">{singleStage ? `${activities.length} steps` : `Stage ${milestone.position}`}</p><h2>{milestone.title}</h2><p>{milestone.objective}</p></div>
-              </header>
-              <div className="journey-activity-list">
-                {milestone.activities.map((activity) => <ActivityCard activity={activity} key={activity.key} />)}
-              </div>
-            </section>
+            <MilestoneSummary milestone={milestone} goalId={goalId} active={active} key={milestone.key} />
           ))}
         </section>
 
