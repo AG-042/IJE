@@ -5,16 +5,26 @@
       "root": "frontend/",
       "framework": "nextjs",
       "bindings": [
-        { "type": "service", "service": "backend", "format": "url", "env": "DJANGO_API_BASE_URL" }
+        {
+          "type": "service",
+          "service": "backend",
+          "format": "url",
+          "env": "DJANGO_API_BASE_URL"
+        }
       ]
     },
     "backend": {
       "root": "backend/",
       "framework": "django",
-      "buildCommand": "python manage.py migrate --noinput"
+      "buildCommand": "DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" python manage.py migrate --noinput"
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
   ]
 }
