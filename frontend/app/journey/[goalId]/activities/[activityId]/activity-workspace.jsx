@@ -1,5 +1,6 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -14,6 +15,7 @@ import {
   ClockIcon,
   PlayIcon,
   SparkleIcon,
+  XIcon,
 } from "../../../../components/icons";
 import {
   createLessonRequestId,
@@ -37,6 +39,9 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
   const [lessonStatus, setLessonStatus] = useState("idle");
   const [lessonError, setLessonError] = useState(null);
   const [announcement, setAnnouncement] = useState("");
+  const [progressPending, setProgressPending] = useState(false);
+  const [progressResult, setProgressResult] = useState(null);
+  const progressControlRef = useRef(null);
   const titleRef = useRef(null);
   const lessonTitleRef = useRef(null);
   const initializationRef = useRef(null);
@@ -76,7 +81,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
     }
     try {
       const updated = await lessonPromiseRef.current;
-      setDetail(updated);
+      setDetail((current) => ({ ...current, activity: { ...current.activity, lesson: updated.activity.lesson, resources: updated.activity.resources } }));
       focusGeneratedLessonRef.current = true;
       setLessonStatus("ready");
       setAnnouncement("Your lesson is ready.");
@@ -119,7 +124,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
           try {
             const generated = await lessonPromiseRef.current;
             if (!active) return;
-            setDetail(generated);
+            setDetail((current) => ({ ...current, activity: { ...current.activity, lesson: generated.activity.lesson, resources: generated.activity.resources } }));
             focusGeneratedLessonRef.current = true;
             setLessonStatus("ready");
             setAnnouncement("Your lesson is ready.");
@@ -148,17 +153,31 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
       && focusGeneratedLessonRef.current
     ) {
       focusGeneratedLessonRef.current = false;
-      lessonTitleRef.current?.focus();
+      if (!progressResult && !progressPending && document.activeElement !== progressControlRef.current) {
+        lessonTitleRef.current?.focus();
+      }
     }
-  }, [lessonStatus, detail?.activity.lesson?.available]);
+  }, [lessonStatus, detail?.activity.lesson?.available, progressResult, progressPending]);
 
   async function changeProgress(action) {
-    setStatus("updating"); setError(null);
+    setProgressPending(true);
+    setProgressResult(null);
     try {
       const updated = await provider.progress(goalId, activityId, action);
-      setDetail(updated); setStatus("ready");
-      setAnnouncement(action === "complete" ? "Activity completed." : "Activity started.");
-    } catch (requestError) { setError(requestError); setStatus("ready"); }
+      setDetail((current) => ({
+        ...updated,
+        activity: {
+          ...updated.activity,
+          lesson: updated.activity.lesson?.available ? updated.activity.lesson : current.activity.lesson,
+          resources: updated.activity.lesson?.available ? updated.activity.resources : current.activity.resources,
+        },
+      }));
+      setProgressResult({ action });
+    } catch (requestError) {
+      setProgressResult({ action, error: requestError.message || "Your progress hasn’t changed. Please try again." });
+    } finally {
+      setProgressPending(false);
+    }
   }
 
   if (status === "loading") {
@@ -168,12 +187,14 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
     return <main className="journey-workspace-state"><IjeCompanion expression="encourage" /><p className="prompt-kicker">A small detour</p><h1>We couldn’t open that activity.</h1><p role="alert">{error?.message || "This step may not belong to the active journey."}</p><div className="journey-error-actions"><button className="primary-button" type="button" onClick={load}>Try again</button><Link className="secondary-button" href={`/journey/${encodeURIComponent(goalId)}`}>Back to journey</Link></div></main>;
   }
 
-  const { activity, journey, milestone, navigation } = detail;
+  const { activity, milestone, navigation } = detail;
   const completed = activity.progress.status === "completed";
   const inProgress = activity.progress.status === "in_progress";
   const activityHref = (id) => `/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(id)}`;
   const lesson = activity.lesson || { available: false, content: null };
   const resources = activity.resources || [];
+  const onwardHref = navigation.nextActivityId ? activityHref(navigation.nextActivityId) : `/journey/${encodeURIComponent(goalId)}`;
+  const onwardLabel = navigation.nextActivityId ? "Go to the next step" : "See completed journey";
 
   return (
     <div className="activity-workspace-page">
@@ -187,12 +208,22 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
             <div className="activity-brief-meta"><span className={`activity-kind activity-kind-${activity.kind}`}>{KIND_LABELS[activity.kind] || activity.kind}</span><span>{milestone.title}</span>{activity.estimatedMinutes ? <span><ClockIcon size={15} aria-hidden="true" /> {activity.estimatedMinutes} min</span> : null}</div>
             <h1 ref={titleRef} tabIndex={-1}>{activity.title}</h1>
             <p>{activity.objective}</p>
+            <div className="activity-hero-actions">
+              {completed ? (
+                <>
+                  <span className="activity-hero-status"><CheckCircleIcon size={18} weight="fill" aria-hidden="true" /> Step complete</span>
+                  <Link className="primary-button" href={onwardHref} ref={progressControlRef}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
+                </>
+              ) : (
+                <button className="primary-button" type="button" ref={progressControlRef} disabled={progressPending} onClick={() => changeProgress(inProgress ? "complete" : "start")}>
+                  {inProgress ? <CheckCircleIcon size={18} aria-hidden="true" /> : <PlayIcon size={18} weight="fill" aria-hidden="true" />}
+                  {progressPending ? "Saving…" : inProgress ? "Mark complete" : "Start activity"}
+                </button>
+              )}
+            </div>
           </div>
           <IjeCompanion expression={completed ? "excited" : inProgress ? "curious" : "peek"} />
         </section>
-
-        {completed ? <div className="activity-complete-note" role="status"><CheckCircleIcon size={24} weight="fill" aria-hidden="true" /><div><strong>Step complete.</strong><span>You can revisit this brief whenever you need it.</span></div></div> : null}
-        {error ? <div className="journey-inline-error" role="alert"><span>{error.message}</span><button type="button" onClick={() => changeProgress(inProgress ? "complete" : "start")}>Try again</button></div> : null}
 
         <div className="activity-brief-layout">
           <article className="activity-action-brief">
@@ -223,10 +254,6 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
               <p className="prompt-kicker">Supporting sources</p><h2 id="activity-resources-title">Resources</h2>
               {resources.length ? <ul>{resources.map((resource) => <li key={resource.id}><a href={resource.url} target="_blank" rel="noopener noreferrer"><strong>{resource.title}</strong><span>{resource.sourceName}</span>{resource.description ? <small>{resource.description}</small> : null}<span className="resource-external-label">Open verified source ↗</span></a></li>)}</ul> : <div className="activity-resource-empty"><SparkleIcon size={20} weight="duotone" aria-hidden="true" /><p>Sources are still being curated. IJE will only show them here after they’ve been verified.</p></div>}
             </aside>
-            <aside className="activity-progress-panel" aria-labelledby="activity-progress-title">
-              <p className="prompt-kicker">Your place</p><h2 id="activity-progress-title">{completed ? "Nicely done." : inProgress ? "You’re working on this." : "Ready when you are."}</h2><p>{completed ? "This activity counts toward your completed journey." : inProgress ? "Finish the brief, then mark it complete when the evidence feels real." : "Previewing never changes your progress. Start only when you want this to become your current step."}</p>
-              {!completed ? <button className="primary-button" type="button" disabled={status === "updating"} onClick={() => changeProgress(inProgress ? "complete" : "start")}>{inProgress ? <CheckCircleIcon size={18} aria-hidden="true" /> : <PlayIcon size={18} weight="fill" aria-hidden="true" />}{status === "updating" ? "Saving…" : inProgress ? "Mark complete" : "Start activity"}</button> : navigation.nextActivityId ? <Link className="primary-button" href={activityHref(navigation.nextActivityId)}>Go to the next step <ArrowRightIcon size={18} aria-hidden="true" /></Link> : <Link className="primary-button" href={`/journey/${encodeURIComponent(goalId)}`}>See completed journey <ArrowRightIcon size={18} aria-hidden="true" /></Link>}
-            </aside>
           </div>
         </div>
 
@@ -235,6 +262,39 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
           {navigation.nextActivityId ? <Link href={activityHref(navigation.nextActivityId)}><span><small>Next</small>Next activity</span><ArrowRightIcon size={18} aria-hidden="true" /></Link> : null}
         </nav>
       </main>
+      <Dialog.Root open={Boolean(progressResult)} onOpenChange={(open) => { if (!open) setProgressResult(null); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="review-backdrop" />
+          <Dialog.Content className="auth-dialog" onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const control = progressControlRef.current;
+            (control && !control.disabled ? control : titleRef.current)?.focus();
+          }}>
+            <div className="auth-dialog-heading">
+              <Dialog.Title>{progressResult?.error ? "Couldn’t save progress" : progressResult?.action === "complete" ? "Step complete" : "Activity started"}</Dialog.Title>
+              <Dialog.Close className="close-review" aria-label="Close progress message"><XIcon size={20} aria-hidden="true" /></Dialog.Close>
+            </div>
+            <Dialog.Description>
+              {progressResult?.error || (progressResult?.action === "complete" ? "Your progress is saved. Move on when you’re ready." : "This step is now in progress. You can come back to it anytime.")}
+            </Dialog.Description>
+            <div className="activity-result-actions">
+              {progressResult?.error ? (
+                <>
+                  <button className="primary-button" type="button" onClick={() => changeProgress(progressResult.action)}>Try again</button>
+                  <Dialog.Close asChild><button className="secondary-button" type="button">Dismiss</button></Dialog.Close>
+                </>
+              ) : progressResult?.action === "complete" ? (
+                <>
+                  <Link className="primary-button" href={onwardHref}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
+                  <Dialog.Close asChild><button className="secondary-button" type="button">Stay here</button></Dialog.Close>
+                </>
+              ) : (
+                <Dialog.Close asChild><button className="primary-button" type="button">Keep learning</button></Dialog.Close>
+              )}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
     </div>
   );

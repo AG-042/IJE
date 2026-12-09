@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -28,6 +28,10 @@ describe("ActivityWorkspace", () => {
     const title = await screen.findByRole("heading", { name: "Publish the site" });
     await waitFor(() => expect(title).toHaveFocus());
     expect(screen.getByText("Connect the repository and run the first deployment.")).toBeInTheDocument();
+    const start = screen.getByRole("button", { name: "Start activity" });
+    const lesson = screen.getByRole("heading", { name: "Learn this step" });
+    expect(title.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(start.compareDocumentPosition(lesson) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("A working live URL")).toBeInTheDocument();
     expect(screen.getByText(/The page loads · 100%/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Make the first move" })).toBeInTheDocument();
@@ -47,11 +51,17 @@ describe("ActivityWorkspace", () => {
     render(<ActivityWorkspace goalId="goal-1" activityId="activity-1" provider={provider} />);
     await user.click(await screen.findByRole("button", { name: "Start activity" }));
     expect(provider.progress).toHaveBeenLastCalledWith("goal-1", "activity-1", "start");
-    expect(await screen.findByRole("button", { name: "Mark complete" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Mark complete" }));
+    const started = await screen.findByRole("dialog", { name: "Activity started" });
+    expect(started).toHaveAccessibleDescription(/now in progress/);
+    await user.click(within(started).getByRole("button", { name: "Keep learning" }));
+    const complete = await screen.findByRole("button", { name: "Mark complete" });
+    await waitFor(() => expect(complete).toHaveFocus());
+    await user.click(complete);
     expect(provider.progress).toHaveBeenLastCalledWith("goal-1", "activity-1", "complete");
-    expect(await screen.findByText("Step complete.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Go to the next step/ })).toHaveAttribute("href", "/journey/goal-1/activities/activity-2");
+    const finished = await screen.findByRole("dialog", { name: "Step complete" });
+    expect(within(finished).getByRole("link", { name: /Go to the next step/ })).toHaveAttribute("href", "/journey/goal-1/activities/activity-2");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByRole("link", { name: "Go to the next step" })).toHaveFocus());
   });
 
   it("preserves the activity when a progress request fails and supports retry", async () => {
@@ -64,10 +74,11 @@ describe("ActivityWorkspace", () => {
     };
     render(<ActivityWorkspace goalId="goal-1" activityId="activity-1" provider={provider} />);
     await user.click(await screen.findByRole("button", { name: "Mark complete" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save progress");
-    expect(screen.getByRole("heading", { name: "Publish the site" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Step complete.")).toBeInTheDocument();
+    const error = await screen.findByRole("dialog", { name: "Couldn’t save progress" });
+    expect(error).toHaveAccessibleDescription("Could not save progress");
+    expect(screen.getByText("Publish the site")).toBeInTheDocument();
+    await user.click(within(error).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("dialog", { name: "Step complete" })).toBeInTheDocument();
   });
 
   it("generates a missing lesson once in Strict Mode and focuses it when ready", async () => {
