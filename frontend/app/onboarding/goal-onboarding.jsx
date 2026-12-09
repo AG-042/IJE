@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import IjeWordmark from "../components/ije-wordmark";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -636,9 +636,7 @@ export default function GoalOnboarding({
   return (
     <div className="playground-onboarding">
       <header className="onboarding-topbar">
-        <Link className="wordmark" href="/" aria-label="IJE home">
-          IJE<span className="wordmark-dot">.</span>
-        </Link>
+        <IjeWordmark />
         <Progress stage={stage} />
         <div className="topbar-actions">
           <ThemeSelect />

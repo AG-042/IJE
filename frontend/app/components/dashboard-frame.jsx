@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { BooksIcon, CaretRightIcon, HouseIcon, ListIcon, PlusIcon, SignOutIcon, XIcon } from "./icons";
 import IjeCompanion from "./ije-companion";
+import IjeWordmark from "./ije-wordmark";
 import ThemeSelect from "./theme-select";
 import AuthDialog from "../onboarding/auth-dialog";
 import { getCurrentUser, signOut } from "../onboarding/auth-client";
@@ -52,7 +53,7 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
 
   function navigation() {
     return <>
-      <Link className="wordmark dashboard-brand" href="/dashboard" aria-label="IJE dashboard" onClick={() => setMobileOpen(false)}>IJE<span className="wordmark-dot">.</span><span className="dashboard-brand-caption">Your learning studio</span></Link>
+      <IjeWordmark className="dashboard-brand" href="/dashboard" label="IJE dashboard" caption="Your learning studio" onClick={() => setMobileOpen(false)} />
       <p className="dashboard-nav-caption">YOUR SPACE</p>
       <nav aria-label="Workspace navigation" className="dashboard-nav">
         {LINKS.map(({ href, label: title, icon: Icon }) => {

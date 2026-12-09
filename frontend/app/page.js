@@ -1,4 +1,4 @@
-import Link from "next/link";
+import IjeWordmark from "./components/ije-wordmark";
 
 import { CompassIcon, LightbulbIcon, PlantIcon } from "./components/icons";
 import ThemeSelect from "./components/theme-select";
@@ -17,9 +17,7 @@ export default async function Home({ searchParams }) {
   return (
     <main className="playground-home">
       <nav className="home-nav" aria-label="Primary navigation">
-        <Link className="wordmark" href="/" aria-label="IJE home">
-          IJE<span className="wordmark-dot">.</span>
-        </Link>
+        <IjeWordmark />
         <div className="home-nav-actions">
           <span className="home-nav-caption">YOUR LEARNING STUDIO</span>
           <ThemeSelect />

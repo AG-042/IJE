@@ -24,6 +24,9 @@ describe("DashboardFrame", () => {
     await screen.findByRole("heading", { name: "Activity content" });
     expect(screen.getByRole("link", { name: "My journeys" })).toHaveAttribute("aria-current", "location");
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("Activity workspace");
+    const brand = screen.getByRole("link", { name: "IJE dashboard" });
+    expect(brand).toHaveAttribute("href", "/dashboard");
+    expect(brand.querySelector('img[alt=""]')).toHaveAttribute("src", "/icon.png");
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#workspace-content");
   });
   it("opens mobile navigation and restores focus on Escape", async () => {
