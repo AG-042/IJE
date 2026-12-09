@@ -24,7 +24,7 @@ ALLOWED_HOSTS = [
 ]
 if ON_VERCEL:
     # Only the frontend service can reach Django in the Vercel route table.
-    ALLOWED_HOSTS.extend([".vercel.app", ".vercel.internal"])
+    ALLOWED_HOSTS.append(".services.vercel-infra.com")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
