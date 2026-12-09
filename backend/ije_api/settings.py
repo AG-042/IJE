@@ -184,3 +184,9 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Screenshot reviews are off on public deployments until a pilot is explicitly configured.
+CAPCUT_PILOT_ENABLED = bool(OPENAI_API_KEY) and (
+    os.environ.get("VERCEL_ENV") == "preview" or os.environ.get("IJE_CAPCUT_PILOT") == "1"
+)
+CAPCUT_PILOT_MODEL = os.environ.get("IJE_CAPCUT_PILOT_MODEL", OPENAI_MODEL)

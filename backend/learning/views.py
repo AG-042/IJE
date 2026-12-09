@@ -1,3 +1,4 @@
+from django.core.exceptions import RequestDataTooBig
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status
@@ -6,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .models import Goal
+from .models import Activity, Goal
 from .serializers import (
     CurriculumGenerationRequestSerializer,
     CurriculumQuerySerializer,
@@ -50,6 +51,9 @@ from .services.journey_workspace import (
 )
 from .services.goal_library import list_goal_library
 from .services.lesson_content import generate_activity_lesson
+from .services.screenshot_feedback import (
+    ReviewError, normalize_screenshot, pilot_exercise, review_status, submit_review,
+)
 from .services.lesson_generation import (
     LessonProviderConfigurationError,
     LessonProviderIncompleteError,
@@ -401,3 +405,35 @@ class JourneyActivityLessonGenerateView(APIView):
             payload,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+class JourneyScreenshotFeedbackView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def _exercise(self, request, goal_id, activity_id):
+        goal = _owned_goal(request, goal_id)
+        activity = get_object_or_404(
+            Activity.objects.select_related("plan_version__plan__goal").prefetch_related("exercises"),
+            pk=activity_id, learner=goal.learner,
+            plan_version__plan__goal=goal,
+            plan_version__active_for_plan__goal=goal,
+            plan_version__status="published",
+        )
+        exercise = pilot_exercise(activity)
+        if exercise is None:
+            raise NotFound("Screenshot feedback is not available for this activity.")
+        return exercise
+
+    def get(self, request, goal_id, activity_id):
+        return Response(review_status(self._exercise(request, goal_id, activity_id)))
+
+    def post(self, request, goal_id, activity_id):
+        exercise = self._exercise(request, goal_id, activity_id)
+        if request.headers.get("X-IJE-Review-Consent") != "1":
+            raise CurriculumApiError("review_consent_required", "Confirm that IJE may send the screenshot for AI feedback.", status_code=400)
+        try:
+            image = normalize_screenshot(request.body, request.content_type)
+            return Response(submit_review(exercise, image), status=status.HTTP_201_CREATED)
+        except RequestDataTooBig as error:
+            raise CurriculumApiError("image_size", "Choose a smaller screenshot.", status_code=413) from error
+        except ReviewError as error:
+            raise CurriculumApiError(error.code, str(error), status_code=error.status_code) from error

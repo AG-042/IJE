@@ -10,6 +10,7 @@ from .views import (
     JourneyActivityLessonGenerateView,
     JourneyActivityProgressView,
     JourneyDetailView,
+    JourneyScreenshotFeedbackView,
     OnboardingSessionView,
 )
 
@@ -52,6 +53,11 @@ urlpatterns = [
         "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/",
         JourneyActivityDetailView.as_view(),
         name="journey-activity-detail",
+    ),
+    path(
+        "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/screenshot-feedback/",
+        JourneyScreenshotFeedbackView.as_view(),
+        name="journey-screenshot-feedback",
     ),
     path(
         "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/progress/",

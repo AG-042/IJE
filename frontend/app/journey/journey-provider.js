@@ -72,6 +72,7 @@ export function mapJourneyActivityFromApi(payload) {
     activity: {
       ...mapActivity(payload.activity),
       instructions: payload.activity.instructions,
+      screenshotFeedback: Boolean(payload.activity.screenshot_feedback),
       expectedEvidence: (payload.activity.expected_evidence || []).map((item) => ({
         key: item.key,
         kind: item.kind,

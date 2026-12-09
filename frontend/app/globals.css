@@ -994,3 +994,9 @@ textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
     animation-iteration-count: 1 !important;
   }
 }
+
+.pilot-review form { display: grid; gap: .75rem; margin-block: 1rem; }
+.pilot-review input[type=file] { max-width: 100%; }
+.pilot-review .pilot-consent { display: flex; gap: .55rem; align-items: flex-start; font-size: .9rem; }
+.pilot-review form button { justify-self: start; }
+.pilot-review .activity-evidence-card { margin-block: .75rem; }

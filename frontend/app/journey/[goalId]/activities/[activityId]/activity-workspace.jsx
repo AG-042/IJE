@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import ScreenshotFeedback from "./screenshot-feedback";
 import IjeCompanion from "../../../../components/ije-companion";
 import {
   ArrowLeftIcon,
@@ -245,6 +246,9 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
                 <div><p className="prompt-kicker">Sketching your guide</p><h2 id="activity-lesson-title">Making this lesson fit the step…</h2><p>Your action brief and progress controls remain ready while IJE works.</p></div>
               </div>}
             </section>
+            {activity.screenshotFeedback ? (
+              <ScreenshotFeedback key={activityId} goalId={goalId} activityId={activityId} />
+            ) : null}
             {activity.expectedEvidence.length ? <section className="activity-evidence-section" aria-labelledby="evidence-title"><h3 id="evidence-title">What you’ll have to show</h3>{activity.expectedEvidence.map((evidence) => <div className="activity-evidence-card" key={evidence.key}><CheckIcon size={18} weight="bold" aria-hidden="true" /><div><strong>{evidence.description}</strong>{evidence.successCriteria.length ? <ul>{evidence.successCriteria.map((criterion) => <li key={criterion}>{criterion}</li>)}</ul> : null}</div></div>)}</section> : null}
             {activity.exercises.length ? <section className="activity-exercises" aria-labelledby="exercise-title"><h3 id="exercise-title">Try it for yourself</h3>{activity.exercises.map((exercise) => <article key={exercise.id}><div><SparkleIcon size={19} weight="duotone" aria-hidden="true" /><h4>{exercise.title}</h4></div><p>{exercise.instructions}</p>{exercise.rubric.length ? <ul aria-label={`Success criteria for ${exercise.title}`}>{exercise.rubric.map((criterion) => <li key={criterion.key}><strong>{criterion.label}</strong><span>{criterion.description} · {criterion.weightPercent}%</span></li>)}</ul> : null}</article>)}</section> : null}
           </article>
