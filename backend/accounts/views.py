@@ -1,5 +1,6 @@
+from django.conf import settings
 from rest_framework import generics, permissions, status
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -46,6 +47,8 @@ class GoogleAuthenticationView(APIView):
     permission_classes = (permissions.AllowAny,)
 
     def post(self, request):
+        if settings.PILOT_ACCESS_REQUIRED:
+            raise PermissionDenied("Use email and your invite code to join the pilot.")
         serializer = GoogleAuthenticationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:

@@ -11,6 +11,7 @@ from time import perf_counter
 from typing import Protocol
 
 from django.conf import settings
+from accounts.pilot import reserve_pilot_ai_call
 from pydantic import ValidationError
 
 from .curriculum_schema import (
@@ -461,6 +462,7 @@ class OpenAICurriculumGenerationProvider:
 
             client = OpenAI(
                 api_key=settings.OPENAI_API_KEY,
+                max_retries=0 if settings.PILOT_ACCESS_REQUIRED else 2,
                 timeout=settings.CURRICULUM_TIMEOUT_SECONDS,
             )
         self.client = client
@@ -481,6 +483,7 @@ class OpenAICurriculumGenerationProvider:
         started = perf_counter()
         request_id = None
         for attempt in range(2):
+            reserve_pilot_ai_call()
             try:
                 response = self.client.responses.parse(
                     model=settings.CURRICULUM_MODEL,

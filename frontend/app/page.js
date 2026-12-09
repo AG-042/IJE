@@ -35,7 +35,7 @@ export default async function Home({ searchParams }) {
         </div>
 
         <div className="home-play-zone">
-          <HomeGoalEntry forceNewGoal={forceNewGoal} />
+          <HomeGoalEntry forceNewGoal={forceNewGoal} pilot={process.env.IJE_INVITE_ONLY === "1"} />
         </div>
       </section>
 

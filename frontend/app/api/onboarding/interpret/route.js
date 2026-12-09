@@ -1,4 +1,4 @@
-import { backendFetch, rejectCrossSite, responseFromBackend } from "../../_lib/backend";
+import { authenticatedBackendFetch, backendFetch, rejectCrossSite, responseFromBackend, unauthenticatedResponse } from "../../_lib/backend";
 
 export async function POST(request) {
   const rejected = rejectCrossSite(request);
@@ -14,8 +14,10 @@ export async function POST(request) {
     );
   }
 
-  return responseFromBackend(await backendFetch("/api/v1/onboarding/interpret/", {
+  const send = process.env.IJE_INVITE_ONLY === "1" ? authenticatedBackendFetch : backendFetch;
+  const result = await send("/api/v1/onboarding/interpret/", {
     method: "POST",
     body: JSON.stringify(body),
-  }));
+  });
+  return result ? responseFromBackend(result) : unauthenticatedResponse();
 }

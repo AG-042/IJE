@@ -19,3 +19,18 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class PilotInvite(models.Model):
+    # Store only digests, never the code shared with the learner.
+    digest = models.CharField(max_length=64, primary_key=True)
+    learner = models.OneToOneField(
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name="pilot_invite",
+    )
+    enabled = models.BooleanField(default=True)
+    ai_calls = models.PositiveIntegerField(default=0)
+
+
+class PilotBudget(models.Model):
+    name = models.CharField(max_length=32, primary_key=True)
+    ai_calls = models.PositiveIntegerField(default=0)

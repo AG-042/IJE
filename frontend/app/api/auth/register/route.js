@@ -17,6 +17,7 @@ export async function POST(request) {
       password: body.password,
       first_name: body.firstName || "",
       last_name: body.lastName || "",
+      invite_code: body.inviteCode || undefined,
     }),
   });
   if (!registration.ok) return responseFromBackend(registration);

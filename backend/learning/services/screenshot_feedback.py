@@ -6,6 +6,7 @@ from io import BytesIO
 import re
 
 from django.conf import settings
+from accounts.pilot import reserve_pilot_ai_call
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -141,7 +142,9 @@ def review_with_openai(image):
 
 
 def submit_review(exercise, image):
-    submission = reserve_review(exercise)
+    with transaction.atomic():
+        reserve_pilot_ai_call()
+        submission = reserve_review(exercise)
     try:
         draft = review_with_openai(image)
     except (APIError, ValidationError, ValueError) as error:

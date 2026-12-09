@@ -7,6 +7,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from accounts.pilot import pilot_ai_view
+
 from .models import Activity, Goal
 from .serializers import (
     CurriculumGenerationRequestSerializer,
@@ -78,6 +80,7 @@ class GoalInterpretationView(APIView):
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "goal_interpretation"
 
+    @pilot_ai_view
     def post(self, request):
         serializer = GoalInterpretationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -193,6 +196,7 @@ class CurriculumGenerateView(APIView):
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "curriculum_generation"
 
+    @pilot_ai_view
     def post(self, request, goal_id):
         goal = _owned_goal(request, goal_id)
         serializer = CurriculumGenerationRequestSerializer(data=request.data)
@@ -345,6 +349,7 @@ class JourneyActivityLessonGenerateView(APIView):
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "lesson_generation"
 
+    @pilot_ai_view
     def post(self, request, goal_id, activity_id):
         goal = _owned_goal(request, goal_id)
         serializer = LessonGenerationRequestSerializer(data=request.data)
@@ -426,6 +431,7 @@ class JourneyScreenshotFeedbackView(APIView):
     def get(self, request, goal_id, activity_id):
         return Response(review_status(self._exercise(request, goal_id, activity_id)))
 
+    @pilot_ai_view
     def post(self, request, goal_id, activity_id):
         exercise = self._exercise(request, goal_id, activity_id)
         if request.headers.get("X-IJE-Review-Consent") != "1":

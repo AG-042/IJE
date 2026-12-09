@@ -18,6 +18,7 @@ export default function HomeGoalEntry({
   authProvider = DEFAULT_AUTH_PROVIDER,
   sessionProvider = DEFAULT_SESSION_PROVIDER,
   forceNewGoal = false,
+  pilot = false,
 }) {
   const router = useRouter();
   const [goal, setGoal] = useState("");
@@ -30,9 +31,11 @@ export default function HomeGoalEntry({
   const [authMode, setAuthMode] = useState("signin");
   const inputRef = useRef(null);
   const examples = [
+    ...(pilot ? [{ label: "Edit my first CapCut video", icon: PaintBrushIcon, goal: "I want to learn to edit a 30-second video in CapCut on my phone." }] : [
     { label: "Make something", icon: PaintBrushIcon, goal: "I want to learn illustration to create my own picture book" },
     { label: "Build an app", icon: CodeIcon, goal: "I want to build a simple app that brings my idea to life" },
     { label: "Try a new skill", icon: PlantIcon, goal: "I want to learn how to grow herbs in my small outdoor space" },
+    ]),
   ];
 
   useEffect(() => {
@@ -108,6 +111,7 @@ export default function HomeGoalEntry({
       return;
     }
 
+    if (pilot && accountStatus !== "authenticated") return;
     clearBrowserDraft();
     router.push(`/onboarding?goal=${encodeURIComponent(trimmedGoal)}`);
   }
@@ -148,7 +152,16 @@ export default function HomeGoalEntry({
         )}
       </div>
 
-      {returning ? (
+      {pilot && accountStatus !== "authenticated" ? (
+        <section className="returning-goal-card" aria-labelledby="pilot-join-title">
+          <p className="form-eyebrow">Invite-only pilot</p>
+          <h2 id="pilot-join-title">Edit your first CapCut video</h2>
+          <p className="returning-goal-text">Use your invite code to join and get feedback on your first practice edit.</p>
+          <div className="returning-goal-actions">
+            <button className="primary-button" type="button" onClick={() => openAuth("register")}>Use an invite code</button>
+          </div>
+        </section>
+      ) : returning ? (
         <section className="returning-goal-card" aria-labelledby="returning-goal-title">
           <div className="returning-goal-heading">
             <div>
@@ -222,7 +235,8 @@ export default function HomeGoalEntry({
         key={authMode}
         open={authOpen}
         initialMode={authMode}
-        description="Sign in to continue your learning or create an account to keep a new goal."
+        pilot={pilot}
+        description={pilot ? "Use the invite code you were given, or sign in if you already joined." : "Sign in to continue your learning or create an account to keep a new goal."}
         onOpenChange={setAuthOpen}
         onAuthenticated={handleAuthenticated}
       />

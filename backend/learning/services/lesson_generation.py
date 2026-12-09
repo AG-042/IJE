@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from django.conf import settings
+from accounts.pilot import reserve_pilot_ai_call
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 logger = logging.getLogger(__name__)
@@ -208,6 +209,7 @@ class OpenAILessonGenerationProvider:
 
             client = OpenAI(
                 api_key=settings.OPENAI_API_KEY,
+                max_retries=0 if settings.PILOT_ACCESS_REQUIRED else 2,
                 timeout=settings.LESSON_TIMEOUT_SECONDS,
             )
         self.client = client

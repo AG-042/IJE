@@ -190,3 +190,8 @@ CAPCUT_PILOT_ENABLED = bool(OPENAI_API_KEY) and (
     os.environ.get("VERCEL_ENV") == "preview" or os.environ.get("IJE_CAPCUT_PILOT") == "1"
 )
 CAPCUT_PILOT_MODEL = os.environ.get("IJE_CAPCUT_PILOT_MODEL", OPENAI_MODEL)
+
+# Enable only on the isolated invite-only pilot.
+PILOT_ACCESS_REQUIRED = os.environ.get("IJE_INVITE_ONLY") == "1"
+PILOT_TOTAL_AI_CALLS = 100
+PILOT_LEARNER_AI_CALLS = 20

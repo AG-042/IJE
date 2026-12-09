@@ -108,3 +108,16 @@ describe("HomeGoalEntry", () => {
     expect(screen.getByRole("button", { name: "Back to my saved goal" })).toBeInTheDocument();
   });
 });
+
+it("offers invite redemption rather than anonymous AI onboarding for the pilot", async () => {
+  const authProvider = { getCurrentUser: vi.fn(async () => null) };
+  const user = userEvent.setup();
+  render(<HomeGoalEntry pilot authProvider={authProvider} />);
+  expect(await screen.findByRole("heading", { name: "Edit your first CapCut video" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Start shaping this goal" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Use an invite code" }));
+  const dialog = screen.getByRole("dialog");
+  const code = within(dialog).getByRole("textbox", { name: "Pilot invite code" });
+  expect(code).toBeRequired();
+  expect(within(dialog).getByRole("button", { name: "Join the pilot" })).toBeVisible();
+});

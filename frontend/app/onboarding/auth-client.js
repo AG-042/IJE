@@ -29,8 +29,8 @@ export function signInWithPassword({ email, password }) {
   return request("/api/auth/login", { email, password });
 }
 
-export function registerWithPassword({ email, password, firstName }) {
-  return request("/api/auth/register", { email, password, firstName });
+export function registerWithPassword({ email, password, firstName, inviteCode }) {
+  return request("/api/auth/register", { email, password, firstName, inviteCode });
 }
 
 export function signInWithGoogle(credential) {

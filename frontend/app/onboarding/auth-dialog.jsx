@@ -25,12 +25,14 @@ export default function AuthDialog({
   onOpenChange,
   onAuthenticated,
   initialMode = "signin",
+  pilot = false,
   description = "Sign in to save this conversation and pick it up on another visit.",
 }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -38,6 +40,7 @@ export default function AuthDialog({
     if (!nextOpen) {
       setError("");
       setPassword("");
+      setInviteCode("");
       setMode(initialMode);
     }
     onOpenChange(nextOpen);
@@ -62,7 +65,7 @@ export default function AuthDialog({
     finish(
       mode === "signin"
         ? signInWithPassword({ email, password })
-        : registerWithPassword({ email, password, firstName }),
+        : registerWithPassword({ email, password, firstName, inviteCode: pilot ? inviteCode.trim() : undefined }),
     );
   }
 
@@ -86,14 +89,23 @@ export default function AuthDialog({
             {description}
           </Dialog.Description>
 
-          <GoogleSignIn disabled={busy} onCredential={handleGoogleCredential} onError={setError} />
-          <div className="auth-divider"><span>or use email</span></div>
+          {!pilot ? <>
+            <GoogleSignIn disabled={busy} onCredential={handleGoogleCredential} onError={setError} />
+            <div className="auth-divider"><span>or use email</span></div>
+          </> : null}
 
           <form className="auth-form" onSubmit={submit}>
             {mode === "register" ? (
               <label>
                 First name <span>optional</span>
                 <input autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+              </label>
+            ) : null}
+            {pilot && mode === "register" ? (
+              <label>
+                Pilot invite code
+                <input required autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={100}
+                  value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} />
               </label>
             ) : null}
             <label>
@@ -107,7 +119,7 @@ export default function AuthDialog({
             {mode === "register" ? <p className="auth-hint">Use at least eight characters and avoid a common password.</p> : null}
             {error ? <p className="field-error" role="alert">{error}</p> : null}
             <button className="primary-button auth-submit" type="submit" disabled={busy}>
-              {busy ? "One moment…" : mode === "signin" ? "Sign in and save" : "Create account and save"}
+              {busy ? "One moment…" : pilot ? (mode === "signin" ? "Sign in" : "Join the pilot") : mode === "signin" ? "Sign in and save" : "Create account and save"}
             </button>
           </form>
 
