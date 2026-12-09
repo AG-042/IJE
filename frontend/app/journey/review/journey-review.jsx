@@ -266,7 +266,7 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
   return (
     <div className="journey-review-page">
       <header className="journey-review-nav">
-        <Link className="wordmark" href="/" aria-label="IJE home">IJE<span className="wordmark-dot">.</span></Link>
+        <Link className="dashboard-context-link" href="/journeys">My journeys</Link>
         <label className="version-select-label">
           <span>Plan version</span>
           <select value={selected.id} onChange={selectVersion} disabled={selectionBusy}>

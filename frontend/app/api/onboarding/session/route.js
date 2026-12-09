@@ -5,8 +5,10 @@ import {
   unauthenticatedResponse,
 } from "../../_lib/backend";
 
-export async function GET() {
-  const response = await authenticatedBackendFetch("/api/v1/onboarding/session/");
+export async function GET(request) {
+  const goal = new URL(request.url).searchParams.get("goal");
+  const query = goal ? `?goal=${encodeURIComponent(goal)}` : "";
+  const response = await authenticatedBackendFetch(`/api/v1/onboarding/session/${query}`);
   if (!response) return unauthenticatedResponse();
   return responseFromBackend(response);
 }

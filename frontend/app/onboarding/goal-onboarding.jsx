@@ -131,6 +131,7 @@ function ChoiceAnswer({
 
 export default function GoalOnboarding({
   initialGoal = "",
+  resumeGoalId = null,
   questionProvider = getNextOnboardingStep,
   authProvider = DEFAULT_AUTH_PROVIDER,
   sessionProvider = DEFAULT_SESSION_PROVIDER,
@@ -225,7 +226,7 @@ export default function GoalOnboarding({
       setAuthStatus("authenticated");
       if (hasLocalActivityRef.current) return;
       try {
-        const saved = await sessionProvider.load();
+        const saved = await sessionProvider.load(resumeGoalId);
         if (!active || !saved) return;
         restoreSnapshot(saved);
       } catch {
@@ -234,7 +235,7 @@ export default function GoalOnboarding({
     }
     restoreAuthenticatedSession();
     return () => { active = false; };
-  }, [authProvider, initialGoal, sessionProvider]);
+  }, [authProvider, initialGoal, resumeGoalId, sessionProvider]);
 
   function restoreSnapshot(saved) {
     clientDraftIdRef.current = saved.clientDraftId;
@@ -574,7 +575,7 @@ export default function GoalOnboarding({
     }
 
     try {
-      const saved = await sessionProvider.load();
+      const saved = await sessionProvider.load(resumeGoalId);
       if (saved) restoreSnapshot(saved);
     } catch {
       setSaveStatus("failed");

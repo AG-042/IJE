@@ -75,6 +75,28 @@ class LessonSchemaTests(TestCase):
                 with self.assertRaises(ValidationError):
                     LessonDraft.model_validate(payload)
 
+    def test_deterministic_provider_bounds_long_activity_instructions(self):
+        context = {
+            "activity": {
+                "kind": "project",
+                "objective": "Build a complete first version",
+                "instructions": "Work through this carefully. " * 120,
+                "expected_evidence": [
+                    {"description": "A complete result " * 60}
+                ],
+            }
+        }
+
+        result = DeterministicLessonGenerationProvider().generate(
+            activity_id="activity-long",
+            context=context,
+            request_id="request-long",
+        )
+
+        self.assertLessEqual(len(result.draft.next_action), 500)
+        self.assertLessEqual(len(result.draft.sections[0].steps[0]), 2500)
+        self.assertLessEqual(len(result.draft.sections[1].checkpoint), 500)
+
 
 class LessonGenerationApiTests(APITestCase):
     def setUp(self):

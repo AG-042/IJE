@@ -14,6 +14,7 @@ from .serializers import (
     JourneyProgressRequestSerializer,
     LessonGenerationRequestSerializer,
     OnboardingSessionSerializer,
+    OnboardingSessionQuerySerializer,
     serialize_onboarding_session,
 )
 from .services.curriculum_generation import (
@@ -47,6 +48,7 @@ from .services.journey_workspace import (
     get_journey_activity,
     update_activity_progress,
 )
+from .services.goal_library import list_goal_library
 from .services.lesson_content import generate_activity_lesson
 from .services.lesson_generation import (
     LessonProviderConfigurationError,
@@ -113,19 +115,23 @@ class OnboardingSessionView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
-        goal = (
-            Goal.objects.filter(
-                learner=request.user,
+        query = OnboardingSessionQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        goal_id = query.validated_data.get("goal")
+        goals = Goal.objects.filter(learner=request.user).prefetch_related(
+            "onboarding_responses"
+        )
+        if goal_id:
+            goal = get_object_or_404(goals, id=goal_id)
+        else:
+            goal = goals.filter(
                 status__in=(
                     Goal.Status.DRAFT,
                     Goal.Status.CLARIFYING,
                     Goal.Status.READY,
                     Goal.Status.PLANNED,
                 ),
-            )
-            .prefetch_related("onboarding_responses")
-            .first()
-        )
+            ).first()
         if goal is None:
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(serialize_onboarding_session(goal))
@@ -150,6 +156,13 @@ class CurriculumApiError(APIException):
 
 def _owned_goal(request, goal_id):
     return get_object_or_404(Goal, id=goal_id, learner=request.user)
+
+
+class GoalLibraryView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def get(self, request):
+        return Response(list_goal_library(request.user))
 
 
 class CurriculumDetailView(APIView):

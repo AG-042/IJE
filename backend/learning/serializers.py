@@ -193,6 +193,10 @@ class OnboardingSessionSerializer(StrictFieldsMixin, serializers.Serializer):
         return goal, created
 
 
+class OnboardingSessionQuerySerializer(StrictFieldsMixin, serializers.Serializer):
+    goal = serializers.UUIDField(required=False)
+
+
 def serialize_onboarding_session(goal):
     state = goal.onboarding_state or {}
     constraints = goal.constraints or {}

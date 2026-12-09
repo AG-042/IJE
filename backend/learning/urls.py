@@ -5,6 +5,7 @@ from .views import (
     CurriculumDetailView,
     CurriculumGenerateView,
     GoalInterpretationView,
+    GoalLibraryView,
     JourneyActivityDetailView,
     JourneyActivityLessonGenerateView,
     JourneyActivityProgressView,
@@ -16,6 +17,7 @@ from .views import (
 app_name = "learning"
 
 urlpatterns = [
+    path("goals/", GoalLibraryView.as_view(), name="goal-library"),
     path(
         "onboarding/interpret/",
         GoalInterpretationView.as_view(),
