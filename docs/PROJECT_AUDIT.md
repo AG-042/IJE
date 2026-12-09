@@ -42,3 +42,5 @@ Apply a consistent visual hierarchy and reusable color roles across the landing 
 - `npm ci`, frontend lint, and **66 frontend tests** passed.
 - The Next.js production build completed with a security warning for the existing 16.4.4 pin. Dependencies were not changed in this redesign.
 - **89 Django tests** passed against an isolated local PostgreSQL 16.2 server. This does not verify the documented PostgreSQL 17+ deployment environment or credentials.
+
+- Local Chromium verified landing, onboarding, dashboard and the journey library at 390px and 1440px. Light/Dark/System modes, reload persistence and navigation passed. On the 390px viewport, a seeded plan rendered in plan review, journey and activity views in both themes; the deterministic lesson generated and activity progress could be started and marked complete.
