@@ -4,17 +4,29 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from psycopg.conninfo import conninfo_to_dict
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY", "unsafe-development-secret-key-change-before-production"
-)
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
+ON_VERCEL = os.environ.get("VERCEL") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if ON_VERCEL:
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY before deploying IJE.")
+    SECRET_KEY = "unsafe-development-secret-key-change-before-production"
+
+DEBUG = not ON_VERCEL and os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if host.strip()
 ]
+if ON_VERCEL:
+    # Only the frontend service can reach Django in the Vercel route table.
+    ALLOWED_HOSTS.extend([".vercel.app", ".vercel.internal"])
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -61,8 +73,29 @@ TEMPLATES = [
 WSGI_APPLICATION = "ije_api.wsgi.application"
 ASGI_APPLICATION = "ije_api.asgi.application"
 
-DATABASES = {
-    "default": {
+def database_settings():
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        config = conninfo_to_dict(url)
+        database = {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": config.pop("dbname", ""),
+            "USER": config.pop("user", ""),
+            "PASSWORD": config.pop("password", ""),
+            "HOST": config.pop("host", ""),
+            "PORT": config.pop("port", ""),
+        }
+        if ON_VERCEL:
+            if config.setdefault("sslmode", "require") not in (
+                "require", "verify-ca", "verify-full"
+            ):
+                raise ImproperlyConfigured("Vercel Postgres must use TLS.")
+        database["OPTIONS"] = config
+        return database
+
+    if ON_VERCEL:
+        raise ImproperlyConfigured("Connect the preview PostgreSQL database first.")
+    return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("POSTGRES_DB", "ije"),
         "USER": os.environ.get("POSTGRES_USER", "ije"),
@@ -70,7 +103,10 @@ DATABASES = {
         "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
     }
-}
+
+
+DATABASES = {"default": database_settings()}
+
 
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [
@@ -145,5 +181,6 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

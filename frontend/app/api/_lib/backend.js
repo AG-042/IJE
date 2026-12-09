@@ -7,11 +7,14 @@ const REFRESH_COOKIE = "ije_refresh";
 const ACCESS_MAX_AGE = 15 * 60;
 const REFRESH_MAX_AGE = 7 * 24 * 60 * 60;
 
-const BACKEND_URL = (
-  process.env.DJANGO_API_BASE_URL
-  || process.env.NEXT_PUBLIC_API_BASE_URL
-  || "http://localhost:8000"
-).replace(/\/$/, "");
+function backendUrl() {
+  const url = process.env.DJANGO_API_BASE_URL
+    || (process.env.VERCEL === "1" ? "" : (
+      process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
+    ));
+  if (!url) throw new Error("Django service URL is not configured.");
+  return url.replace(/\/$/, "");
+}
 
 function cookieOptions(maxAge) {
   return {
@@ -34,7 +37,7 @@ export function rejectCrossSite(request) {
 
 export async function backendFetch(path, init = {}) {
   try {
-    return await fetch(`${BACKEND_URL}${path}`, {
+    return await fetch(`${backendUrl()}${path}`, {
       ...init,
       cache: "no-store",
       headers: {

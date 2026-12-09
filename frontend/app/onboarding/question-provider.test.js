@@ -46,7 +46,7 @@ describe("getNextOnboardingStep", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/onboarding/interpret/",
+      "/api/onboarding/interpret",
       expect.objectContaining({ method: "POST", headers: { "Content-Type": "application/json" } }),
     );
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({

@@ -1,5 +1,3 @@
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
-
 export class OnboardingProviderError extends Error {
   constructor(message, { code = "request_failed", status = 0 } = {}) {
     super(message);
@@ -44,7 +42,7 @@ export async function getNextOnboardingStep({ goal, responses, currentStep }) {
   let response;
 
   try {
-    response = await fetch(`${API_BASE_URL}/api/v1/onboarding/interpret/`, {
+    response = await fetch("/api/onboarding/interpret", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
