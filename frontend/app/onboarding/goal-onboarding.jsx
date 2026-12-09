@@ -7,6 +7,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, ArrowUpRightIcon, CaretDownIcon, CheckIcon, PencilSimpleIcon, XIcon } from "../components/icons";
 
 import IjeCompanion from "../components/ije-companion";
+import ThemeSelect from "../components/theme-select";
 import AuthDialog from "./auth-dialog";
 import { getCurrentUser, signOut } from "./auth-client";
 import { clearBrowserDraft, loadBrowserDraft, saveBrowserDraft } from "./browser-draft";
@@ -640,6 +641,7 @@ export default function GoalOnboarding({
         </Link>
         <Progress stage={stage} />
         <div className="topbar-actions">
+          <ThemeSelect />
           {goal ? (
             <button
               className="review-trigger"

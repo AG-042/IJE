@@ -1,5 +1,7 @@
 import "./globals.css";
 import "./dashboard.css";
+import "./design.css";
+import { themeBootstrap } from "./components/theme-preference";
 import DashboardFrame from "./components/dashboard-frame";
 
 export const metadata = {
@@ -9,7 +11,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body><DashboardFrame>{children}</DashboardFrame></body>
     </html>
   );

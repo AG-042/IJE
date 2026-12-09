@@ -179,7 +179,7 @@ export default function HomeGoalEntry({
       ) : (
         <form className="home-goal-form" onSubmit={handleSubmit} noValidate>
           <div className="home-form-heading">
-            <div><p className="form-eyebrow">A good place to begin</p><label htmlFor="home-learning-goal">What’s on your mind?</label></div>
+            <div><p className="form-eyebrow">Start a journey</p><label htmlFor="home-learning-goal">What’s on your mind?</label></div>
             <IjeCompanion expression="peek" className="home-companion" />
           </div>
           <div className="home-input-wrap">
@@ -191,7 +191,7 @@ export default function HomeGoalEntry({
                 setGoal(event.target.value);
                 if (error) setError("");
               }}
-              placeholder="I’ve always wanted to learn…"
+              placeholder="I want to learn Spanish so I can talk with friends…"
               rows={3}
               maxLength={600}
               aria-describedby="home-goal-error home-goal-hint"
@@ -206,7 +206,7 @@ export default function HomeGoalEntry({
             ))}
           </div>
           <div className="home-form-meta">
-            <p id="home-goal-hint">Just an idea is enough.<br />We’ll work out the details together.</p>
+            <p id="home-goal-hint">An idea is enough. We’ll ask a few questions to make your plan fit.</p>
             <button className="primary-button" type="submit" aria-label="Start shaping this goal">Let’s explore <ArrowRightIcon size={19} aria-hidden="true" /></button>
           </div>
           {showNewGoal ? <button className="return-to-goal" type="button" onClick={() => setShowNewGoal(false)}>Back to my saved goal</button> : null}

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { BooksIcon, CaretRightIcon, HouseIcon, ListIcon, PlusIcon, SignOutIcon, XIcon } from "./icons";
 import IjeCompanion from "./ije-companion";
+import ThemeSelect from "./theme-select";
 import AuthDialog from "../onboarding/auth-dialog";
 import { getCurrentUser, signOut } from "../onboarding/auth-client";
 
@@ -51,7 +52,7 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
 
   function navigation() {
     return <>
-      <Link className="wordmark dashboard-brand" href="/dashboard" aria-label="IJE dashboard" onClick={() => setMobileOpen(false)}>IJE<span className="wordmark-dot">.</span><span className="dashboard-brand-caption">A little curiosity. A new direction.</span></Link>
+      <Link className="wordmark dashboard-brand" href="/dashboard" aria-label="IJE dashboard" onClick={() => setMobileOpen(false)}>IJE<span className="wordmark-dot">.</span><span className="dashboard-brand-caption">Your learning studio</span></Link>
       <p className="dashboard-nav-caption">YOUR SPACE</p>
       <nav aria-label="Workspace navigation" className="dashboard-nav">
         {LINKS.map(({ href, label: title, icon: Icon }) => {
@@ -59,7 +60,7 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
           return <Link key={href} href={href} className={active ? "is-active" : ""} aria-current={active ? (pathname === href ? "page" : "location") : undefined} onClick={() => setMobileOpen(false)}><Icon size={21} weight={active ? "duotone" : "regular"} aria-hidden="true" />{title}{active ? <span className="dashboard-nav-dot" /> : null}</Link>;
         })}
       </nav>
-      <div className="dashboard-new-idea"><span className="dashboard-idea-symbol" aria-hidden="true">✳</span><strong>Room for another spark.</strong><p>You don’t have to finish one curiosity to explore another.</p><Link href="/?new=1" onClick={() => setMobileOpen(false)}><PlusIcon size={17} aria-hidden="true" />Start a new goal</Link></div>
+      <div className="dashboard-new-idea"><span className="dashboard-idea-symbol" aria-hidden="true">✳</span><strong>Try something new</strong><p>Start a separate journey without losing your progress.</p><Link href="/?new=1" onClick={() => setMobileOpen(false)}><PlusIcon size={17} aria-hidden="true" />Start a new goal</Link></div>
       <div className="dashboard-account">
         <span className="dashboard-avatar" aria-hidden="true">{(account.user?.first_name || account.user?.email || "I").slice(0, 1).toUpperCase()}</span>
         <div><strong>{account.user?.first_name || "Your creative space"}</strong><span>{account.user ? "Keep exploring" : "Make yourself at home"}</span></div>
@@ -78,7 +79,10 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
           <Dialog.Portal><Dialog.Overlay className="dashboard-mobile-overlay" /><Dialog.Content className="dashboard-mobile-nav" aria-describedby={undefined}><Dialog.Title className="sr-only">Your workspace</Dialog.Title><Dialog.Close className="dashboard-menu-close" aria-label="Close navigation"><XIcon size={23} aria-hidden="true" /></Dialog.Close>{navigation()}</Dialog.Content></Dialog.Portal>
         </Dialog.Root>
         <nav className="dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/dashboard">Your space</Link><CaretRightIcon size={14} aria-hidden="true" /><span aria-current="page">{label}</span></nav>
-        <Link className="dashboard-topbar-new" href="/?new=1"><PlusIcon size={17} aria-hidden="true" /><span>New goal</span></Link>
+        <div className="dashboard-topbar-actions">
+          <ThemeSelect />
+          <Link className="dashboard-topbar-new" href="/?new=1" aria-label="New goal"><PlusIcon size={17} aria-hidden="true" /><span>New goal</span></Link>
+        </div>
       </header>
       <div id="workspace-content" className="dashboard-content" tabIndex={-1}>
         {account.loading ? <main className="dashboard-gate"><IjeCompanion expression="thinking" /><h1>Opening your space…</h1><p role="status">Checking your session.</p></main> : !account.user ? <main className="dashboard-gate"><IjeCompanion expression="curious" /><p className="prompt-kicker">A place for your possibilities</p><h1>Pick up where curiosity left you.</h1><p>Sign in to find your journeys, saved plans, and progress.</p>{account.error ? <p role="alert">{account.error}</p> : null}<div className="dashboard-gate-actions">{account.error ? <button className="secondary-button" onClick={retrySession}>Try again</button> : null}<button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to your space</button><Link href="/">Back to IJE</Link></div></main> : <>{account.error ? <p className="dashboard-account-error" role="alert">{account.error}</p> : null}{children}</>}
