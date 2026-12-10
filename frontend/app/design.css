@@ -282,3 +282,27 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .topbar-actions { gap: .3rem; }
   .topbar-actions .review-trigger, .topbar-actions .session-sign-in { padding-inline: .42rem; }
 }
+
+.lesson-coach { margin: 0 0 1.35rem; }
+.coach-reading { margin-top: 1rem; }
+.coach-reading summary, .coach-history summary { cursor: pointer; font-weight: 700; padding-block: .65rem; }
+.coach-facts { display: flex; flex-wrap: wrap; gap: .45rem; margin: .75rem 0; }
+.coach-facts div { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; padding: .4rem .65rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .82rem; }
+.coach-facts dt { font-weight: 700; }
+.coach-facts dd { margin: 0; overflow-wrap: anywhere; }
+.coach-current { margin: .65rem 0; padding: .8rem; border-radius: 12px; background: var(--brand-soft); }
+.coach-current p, .coach-history p { margin: 0 0 .45rem; line-height: 1.5; overflow-wrap: anywhere; }
+.coach-current p:last-child { margin-bottom: 0; }
+.coach-current strong, .coach-history strong { display: block; font-size: .78rem; }
+.coach-question { font-weight: 750; }
+.coach-adjustment { font-size: .86rem; font-weight: 650; }
+.coach-history ol { padding-left: 1.3rem; }
+.coach-history li { margin-top: .6rem; border-bottom: 1px solid var(--line); }
+.coach-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.coach-choices button { min-height: 44px; white-space: normal; }
+.coach-form { display: grid; gap: .55rem; margin-top: .9rem; }
+.coach-form textarea { box-sizing: border-box; width: 100%; padding: .65rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.coach-form label { font-weight: 700; }
+.coach-form p { margin: 0; font-size: .8rem; }
+.coach-form .primary-button { justify-self: start; }
+@media (max-width: 540px) { .coach-form .primary-button { width: 100%; } }

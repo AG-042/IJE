@@ -130,6 +130,7 @@ REST_FRAMEWORK = {
         "curriculum_generation": os.environ.get(
             "CURRICULUM_GENERATION_THROTTLE", "5/hour"
         ),
+        "lesson_coach": "60/hour",
         "lesson_generation": os.environ.get("LESSON_GENERATION_THROTTLE", "20/hour"),
     },
     "EXCEPTION_HANDLER": "ije_api.exceptions.api_exception_handler",
@@ -190,3 +191,13 @@ CAPCUT_PILOT_ENABLED = bool(OPENAI_API_KEY) and (
     os.environ.get("VERCEL_ENV") == "preview" or os.environ.get("IJE_CAPCUT_PILOT") == "1"
 )
 CAPCUT_PILOT_MODEL = os.environ.get("IJE_CAPCUT_PILOT_MODEL", OPENAI_MODEL)
+
+# Coaching is limited to its own Vercel preview while the pilot is staged separately.
+COACH_BRANCH_PREVIEW = (
+    os.environ.get("VERCEL_ENV") == "preview"
+    and os.environ.get("VERCEL_GIT_COMMIT_REF") == "dot/ije-lesson-coach"
+)
+LESSON_COACH_ENABLED = COACH_BRANCH_PREVIEW or os.environ.get("IJE_LESSON_COACH") == "1"
+LESSON_COACH_AI_ENABLED = LESSON_COACH_ENABLED and bool(OPENAI_API_KEY) and (
+    os.environ.get("IJE_LESSON_COACH_AI") == "1"
+)

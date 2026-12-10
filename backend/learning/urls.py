@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .coach_views import LessonCoachView
 from .views import (
     CurriculumActivateView,
     CurriculumDetailView,
@@ -58,6 +59,11 @@ urlpatterns = [
         "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/screenshot-feedback/",
         JourneyScreenshotFeedbackView.as_view(),
         name="journey-screenshot-feedback",
+    ),
+    path(
+        "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/coach/",
+        LessonCoachView.as_view(),
+        name="lesson-coach",
     ),
     path(
         "goals/<uuid:goal_id>/journey/activities/<uuid:activity_id>/progress/",
