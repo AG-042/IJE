@@ -1,10 +1,12 @@
 """Read and update the learner's active journey workspace."""
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Prefetch
 from django.utils import timezone
 
 from .screenshot_feedback import pilot_exercise
+from .lesson_coach import coach_track
 
 from ..models import (
     Activity,
@@ -182,6 +184,7 @@ def _serialize_activity(activity, records, current_id, *, detailed=False):
         payload.update(
             {
                 "instructions": activity.instructions,
+                "lesson_coach": settings.LESSON_COACH_ENABLED and bool(coach_track(activity.plan_version.plan.goal)),
                 "screenshot_feedback": pilot_exercise(activity) is not None,
                 "expected_evidence": activity.evidence_requirements,
                 "exercises": [

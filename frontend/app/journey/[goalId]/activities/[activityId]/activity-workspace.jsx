@@ -7,6 +7,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import ScreenshotFeedback from "./screenshot-feedback";
+import LessonCoach from "./lesson-coach";
 import IjeCompanion from "../../../../components/ije-companion";
 import {
   ArrowLeftIcon,
@@ -33,6 +34,10 @@ const DEFAULT_PROVIDER = {
 };
 const KIND_LABELS = { lesson: "Explore", practice: "Practice", project: "Make", assessment: "Reflect" };
 
+function LessonReading({ compact, children, onOpen }) {
+  return compact ? <details className="coach-reading" onToggle={event => { if (event.currentTarget.open) onOpen?.(); }}><summary>Lesson notes</summary>{children}</details> : children;
+}
+
 export default function ActivityWorkspace({ goalId, activityId, provider = DEFAULT_PROVIDER }) {
   const [detail, setDetail] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -57,7 +62,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
       const loaded = await provider.load(goalId, activityId);
       setDetail(loaded); setStatus("ready");
       if (loaded.activity.lesson?.available) setLessonStatus("ready");
-      else await beginLessonGeneration(loaded);
+      else if (!loaded.activity.lessonCoach) await beginLessonGeneration(loaded);
     }
     catch (requestError) { setError(requestError); setStatus("failed"); }
   }
@@ -83,7 +88,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
     try {
       const updated = await lessonPromiseRef.current;
       setDetail((current) => ({ ...current, activity: { ...current.activity, lesson: updated.activity.lesson, resources: updated.activity.resources } }));
-      focusGeneratedLessonRef.current = true;
+      focusGeneratedLessonRef.current = !currentDetail.activity.lessonCoach;
       setLessonStatus("ready");
       setAnnouncement("Your lesson is ready.");
     } catch (requestError) {
@@ -109,7 +114,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
         setDetail(loaded); setStatus("ready");
         if (loaded.activity.lesson?.available) {
           setLessonStatus("ready");
-        } else {
+        } else if (!loaded.activity.lessonCoach) {
           if (!lessonRequestRef.current) {
             lessonRequestRef.current = provider.createLessonRequestId();
           }
@@ -126,7 +131,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
             const generated = await lessonPromiseRef.current;
             if (!active) return;
             setDetail((current) => ({ ...current, activity: { ...current.activity, lesson: generated.activity.lesson, resources: generated.activity.resources } }));
-            focusGeneratedLessonRef.current = true;
+            focusGeneratedLessonRef.current = !loaded.activity.lessonCoach;
             setLessonStatus("ready");
             setAnnouncement("Your lesson is ready.");
           } catch (requestError) {
@@ -228,9 +233,11 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
 
         <div className="activity-brief-layout">
           <article className="activity-action-brief">
+            {activity.lessonCoach ? <LessonCoach key={activityId} goalId={goalId} activityId={activityId} /> : null}
             <p className="prompt-kicker">Your action brief</p>
             <h2>What you’ll do</h2>
             <p className="activity-instructions">{activity.instructions}</p>
+            <LessonReading compact={activity.lessonCoach} onOpen={() => { if (lessonStatus === "idle") beginLessonGeneration(detail); }}>
             <section className="activity-lesson-panel" aria-labelledby="activity-lesson-title">
               {lesson.available ? <>
                 <p className="prompt-kicker">Your lesson</p>
@@ -246,6 +253,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
                 <div><p className="prompt-kicker">Sketching your guide</p><h2 id="activity-lesson-title">Making this lesson fit the step…</h2><p>Your action brief and progress controls remain ready while IJE works.</p></div>
               </div>}
             </section>
+            </LessonReading>
             {activity.screenshotFeedback ? (
               <ScreenshotFeedback key={activityId} goalId={goalId} activityId={activityId} />
             ) : null}

@@ -130,6 +130,7 @@ REST_FRAMEWORK = {
         "curriculum_generation": os.environ.get(
             "CURRICULUM_GENERATION_THROTTLE", "5/hour"
         ),
+        "lesson_coach": "60/hour",
         "lesson_generation": os.environ.get("LESSON_GENERATION_THROTTLE", "20/hour"),
     },
     "EXCEPTION_HANDLER": "ije_api.exceptions.api_exception_handler",
@@ -195,3 +196,16 @@ CAPCUT_PILOT_MODEL = os.environ.get("IJE_CAPCUT_PILOT_MODEL", OPENAI_MODEL)
 PILOT_ACCESS_REQUIRED = os.environ.get("IJE_INVITE_ONLY") == "1"
 PILOT_TOTAL_AI_CALLS = 100
 PILOT_LEARNER_AI_CALLS = 20
+
+
+# The isolated tester project gets the same coach behind the invite gate.
+COACH_BRANCH_PREVIEW = (
+    os.environ.get("VERCEL_ENV") == "preview"
+    and os.environ.get("VERCEL_GIT_COMMIT_REF") == "dot/ije-lesson-coach"
+)
+LESSON_COACH_ENABLED = (
+    COACH_BRANCH_PREVIEW or PILOT_ACCESS_REQUIRED or os.environ.get("IJE_LESSON_COACH") == "1"
+)
+LESSON_COACH_AI_ENABLED = LESSON_COACH_ENABLED and bool(OPENAI_API_KEY) and (
+    PILOT_ACCESS_REQUIRED or os.environ.get("IJE_LESSON_COACH_AI") == "1"
+)
