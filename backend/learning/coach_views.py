@@ -12,6 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.pilot import PilotLimitReached, pilot_ai_view, reserve_pilot_ai_call
+from accounts.pilot_privacy import guard_pilot_text
 
 from .models import Activity, Conversation, Goal, Message
 from .services.lesson_coach import SECRET, advance, coach_track, current_card, explain_blocker
@@ -113,6 +114,7 @@ class LessonCoachView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         learner_text = data["message"]
+        guard_pilot_text(learner_text)
         request_id = str(data["request_id"])
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=request.user.pk)

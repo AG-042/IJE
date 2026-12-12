@@ -29,6 +29,8 @@ class PilotInvite(models.Model):
     )
     enabled = models.BooleanField(default=True)
     ai_calls = models.PositiveIntegerField(default=0)
+    terms_version = models.CharField(max_length=32, blank=True, default="")
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
 
 
 class PilotBudget(models.Model):

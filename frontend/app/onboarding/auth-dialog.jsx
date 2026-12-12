@@ -1,6 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { XIcon } from "../components/icons";
@@ -10,6 +11,7 @@ import {
   signInWithPassword,
 } from "./auth-client";
 import GoogleSignIn from "./google-sign-in";
+import { PILOT_TERMS_VERSION } from "./pilot-terms-version";
 
 function errorMessage(error) {
   const details = error?.details || {};
@@ -33,6 +35,7 @@ export default function AuthDialog({
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [pilotAccepted, setPilotAccepted] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -41,6 +44,7 @@ export default function AuthDialog({
       setError("");
       setPassword("");
       setInviteCode("");
+      setPilotAccepted(false);
       setMode(initialMode);
     }
     onOpenChange(nextOpen);
@@ -62,10 +66,16 @@ export default function AuthDialog({
 
   function submit(event) {
     event.preventDefault();
+    if (pilot && mode === "register" && !pilotAccepted) return;
     finish(
       mode === "signin"
         ? signInWithPassword({ email, password })
-        : registerWithPassword({ email, password, firstName, inviteCode: pilot ? inviteCode.trim() : undefined }),
+        : registerWithPassword({
+            email, password, firstName,
+            inviteCode: pilot ? inviteCode.trim() : undefined,
+            pilotTermsVersion: pilot ? PILOT_TERMS_VERSION : undefined,
+            pilotAgeConfirmed: pilot ? pilotAccepted : undefined,
+          }),
     );
   }
 
@@ -95,6 +105,18 @@ export default function AuthDialog({
           </> : null}
 
           <form className="auth-form" onSubmit={submit}>
+            {pilot && mode === "register" ? (
+              <div>
+                <p className="auth-hint">
+                  Read the <Link href="/pilot-info" target="_blank" rel="noopener noreferrer">Pilot Privacy Notice and Terms</Link> before signing up. Keep personal details out of goals, replies, and screenshots.
+                </p>
+                <label style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem" }}>
+                  <input type="checkbox" required checked={pilotAccepted}
+                    style={{ width: "auto" }} onChange={(event) => setPilotAccepted(event.target.checked)} />
+                  <span>I am 18 or older and accept the Pilot Terms.</span>
+                </label>
+              </div>
+            ) : null}
             {mode === "register" ? (
               <label>
                 First name <span>optional</span>
@@ -118,7 +140,7 @@ export default function AuthDialog({
             </label>
             {mode === "register" ? <p className="auth-hint">Use at least eight characters and avoid a common password.</p> : null}
             {error ? <p className="field-error" role="alert">{error}</p> : null}
-            <button className="primary-button auth-submit" type="submit" disabled={busy}>
+            <button className="primary-button auth-submit" type="submit" disabled={busy || (pilot && mode === "register" && !pilotAccepted)}>
               {busy ? "One moment…" : pilot ? (mode === "signin" ? "Sign in" : "Join the pilot") : mode === "signin" ? "Sign in and save" : "Create account and save"}
             </button>
           </form>
@@ -130,6 +152,7 @@ export default function AuthDialog({
             onClick={() => {
               setMode((current) => current === "signin" ? "register" : "signin");
               setError("");
+              setPilotAccepted(false);
             }}
           >
             {mode === "signin" ? "New to IJE? Create an account" : "Already have an account? Sign in"}

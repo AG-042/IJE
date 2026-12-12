@@ -16,7 +16,7 @@
     "backend": {
       "root": "backend/",
       "framework": "django",
-      "buildCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = \"dot/ije-capcut-pilot\" ] && [ \"$IJE_INVITE_ONLY\" != \"1\" ]; then echo \"Configure the isolated invite-only pilot before deploying this branch.\" >&2; exit 1; fi; export DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\"; python manage.py migrate --noinput && python manage.py seed_pilot_invites"
+      "buildCommand": "if { [ \"$VERCEL_GIT_COMMIT_REF\" = \"dot/ije-capcut-pilot\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"dot/ije-pilot-budget-guard\" ]; } && [ \"$IJE_INVITE_ONLY\" != \"1\" ]; then echo \"Configure the isolated invite-only pilot before deploying this branch.\" >&2; exit 1; fi; export DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\"; python manage.py migrate --noinput && python manage.py seed_pilot_invites"
     }
   },
   "rewrites": [

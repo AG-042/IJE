@@ -22,8 +22,16 @@ class Command(BaseCommand):
             raise CommandError("Configure exactly five unique invite digests before deploying the pilot.")
         PilotBudget.objects.get_or_create(name="capcut-pilot")
         PilotBudget.objects.select_for_update().get(name="capcut-pilot")
-        existing = set(PilotInvite.objects.values_list("digest", flat=True))
-        if existing - digests:
-            raise CommandError("The pilot list has changed; do not seed extra seats on an existing database.")
-        PilotInvite.objects.bulk_create([PilotInvite(digest=digest) for digest in digests - existing])
+        seats = {seat.digest: seat for seat in PilotInvite.objects.select_for_update().order_by("digest")}
+        removed = [seats[digest] for digest in seats.keys() - digests]
+        if any(
+            seat.learner_id is not None or not seat.enabled or seat.ai_calls or seat.terms_accepted_at
+            for seat in removed
+        ):
+            raise CommandError("The new list would replace a used or retired invite. No seats changed.")
+        # Operators can replace an unused code by changing its digest in the deployment
+        # settings. Claimed and retired seats must remain in the list across releases.
+        if removed:
+            PilotInvite.objects.filter(digest__in=[seat.digest for seat in removed]).delete()
+        PilotInvite.objects.bulk_create([PilotInvite(digest=digest) for digest in digests - seats.keys()])
         self.stdout.write("Pilot invite seats are ready.")

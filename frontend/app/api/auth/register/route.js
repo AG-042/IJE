@@ -18,6 +18,8 @@ export async function POST(request) {
       first_name: body.firstName || "",
       last_name: body.lastName || "",
       invite_code: body.inviteCode || undefined,
+      pilot_terms_version: body.pilotTermsVersion || undefined,
+      pilot_age_confirmed: body.pilotAgeConfirmed === true ? true : undefined,
     }),
   });
   if (!registration.ok) return responseFromBackend(registration);

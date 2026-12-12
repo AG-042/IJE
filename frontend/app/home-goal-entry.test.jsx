@@ -119,5 +119,9 @@ it("offers invite redemption rather than anonymous AI onboarding for the pilot",
   const dialog = screen.getByRole("dialog");
   const code = within(dialog).getByRole("textbox", { name: "Pilot invite code" });
   expect(code).toBeRequired();
-  expect(within(dialog).getByRole("button", { name: "Join the pilot" })).toBeVisible();
+  const join = within(dialog).getByRole("button", { name: "Join the pilot" });
+  expect(join).toBeDisabled();
+  expect(within(dialog).getByRole("link", { name: "Pilot Privacy Notice and Terms" })).toHaveAttribute("href", "/pilot-info");
+  await user.click(within(dialog).getByRole("checkbox", { name: "I am 18 or older and accept the Pilot Terms." }));
+  expect(join).toBeEnabled();
 });

@@ -31,7 +31,7 @@ export default function HomeGoalEntry({
   const [authMode, setAuthMode] = useState("signin");
   const inputRef = useRef(null);
   const examples = [
-    ...(pilot ? [{ label: "Edit my first CapCut video", icon: PaintBrushIcon, goal: "I want to learn to edit a 30-second video in CapCut on my phone." }] : [
+    ...(pilot ? [{ label: "Edit my first CapCut video", icon: PaintBrushIcon, goal: "I have a five-second clip on my phone. I want to trim the first second in CapCut and take a screenshot of the timeline. I only want this one practice exercise, not a full video editing plan." }] : [
     { label: "Make something", icon: PaintBrushIcon, goal: "I want to learn illustration to create my own picture book" },
     { label: "Build an app", icon: CodeIcon, goal: "I want to build a simple app that brings my idea to life" },
     { label: "Try a new skill", icon: PlantIcon, goal: "I want to learn how to grow herbs in my small outdoor space" },

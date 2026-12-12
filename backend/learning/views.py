@@ -8,6 +8,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.pilot import pilot_ai_view
+from accounts.pilot_privacy import guard_pilot_text
 
 from .models import Activity, Goal
 from .serializers import (
@@ -85,6 +86,7 @@ class GoalInterpretationView(APIView):
         serializer = GoalInterpretationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        guard_pilot_text([data["goal"], data["responses"]])
 
         try:
             provider = get_goal_interpretation_provider()
@@ -147,6 +149,7 @@ class OnboardingSessionView(APIView):
     def put(self, request):
         serializer = OnboardingSessionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        guard_pilot_text(serializer.validated_data)
         goal, created = serializer.save_for_learner(request.user)
         goal = Goal.objects.prefetch_related("onboarding_responses").get(pk=goal.pk)
         return Response(
@@ -202,6 +205,7 @@ class CurriculumGenerateView(APIView):
         serializer = CurriculumGenerationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        guard_pilot_text(data["change_request"])
         try:
             payload, created = generate_curriculum_version(
                 goal=goal,
