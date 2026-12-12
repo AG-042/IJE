@@ -75,14 +75,14 @@ function WorkspaceFrame({ children, pathname, authProvider, pilot }) {
     <div className="dashboard-body">
       <header className="dashboard-topbar">
         <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-          <Dialog.Trigger asChild><button className="dashboard-menu" type="button" aria-label="Open navigation"><ListIcon size={24} aria-hidden="true" /></button></Dialog.Trigger>
+          <Dialog.Trigger asChild><button className="dashboard-menu" type="button" aria-label="Open navigation"><ListIcon size={18} weight="bold" aria-hidden="true" /></button></Dialog.Trigger>
           <Dialog.Portal><Dialog.Overlay className="dashboard-mobile-overlay" /><Dialog.Content className="dashboard-mobile-nav" aria-describedby={undefined}><Dialog.Title className="sr-only">Your workspace</Dialog.Title><Dialog.Close className="dashboard-menu-close" aria-label="Close navigation"><XIcon size={23} aria-hidden="true" /></Dialog.Close>{navigation()}</Dialog.Content></Dialog.Portal>
         </Dialog.Root>
         <IjeWordmark className="ije-mobile-brand" href="/dashboard" label="IJE overview" />
         <nav className="dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/dashboard">Your space</Link><CaretRightIcon size={14} aria-hidden="true" /><span aria-current="page">{label}</span></nav>
         <div className="dashboard-topbar-actions">
           <ThemeSelect />
-          <Link className="dashboard-topbar-new" href="/?new=1" aria-label="New goal"><PlusIcon size={17} aria-hidden="true" /><span>New goal</span></Link>
+          <Link className="dashboard-topbar-new" href="/?new=1" aria-label="New goal" title="New goal"><PlusIcon size={18} weight="bold" aria-hidden="true" /><span>New goal</span></Link>
         </div>
       </header>
       <div id="workspace-content" className="dashboard-content" tabIndex={-1}>

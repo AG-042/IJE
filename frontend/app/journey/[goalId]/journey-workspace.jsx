@@ -8,7 +8,6 @@ import IjeCompanion from "../../components/ije-companion";
 import {
   ArrowRightIcon,
   CheckCircleIcon,
-  PlayIcon,
 } from "../../components/icons";
 import { loadJourney } from "../journey-provider";
 
@@ -111,8 +110,8 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
             <h1 ref={titleRef} tabIndex={-1}>{journey.title}</h1>
             {currentHref ? (
               <Link className="primary-button journey-continue" href={startsCurrent ? `${currentHref}?start=1` : currentHref} prefetch={false}>
-                <PlayIcon size={18} weight="fill" aria-hidden="true" />
                 {startsCurrent ? "Start lesson" : "Continue journey"}
+                <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
               </Link>
             ) : null}
             {nextTitle ? <small className="ije-current-destination">Next: {nextTitle}</small> : null}
@@ -138,12 +137,12 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
                     const state = activity.progress.isCurrent && activity.progress.status !== "completed" ? "current" : activity.progress.status;
                     return (
                       <Link className={`workspace-activity-card workspace-activity-${state}`} href={state === "current" && startsCurrent ? `${currentHref}?start=1` : `/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(activity.id)}`} prefetch={false} key={activity.id}>
-                        <span className="workspace-activity-marker" aria-hidden="true">{activity.progress.status === "completed" ? <CheckCircleIcon size={26} weight="fill" /> : activity.position}</span>
+                        <span className="workspace-activity-marker" aria-hidden="true">{activity.progress.status === "completed" ? <CheckCircleIcon size={18} weight="bold" /> : activity.position}</span>
                         <div className="workspace-activity-copy">
                           <div><span className={`workspace-status workspace-status-${state}`}>{state === "current" ? "Current step" : STATUS_LABELS[state]}</span></div>
                           <h3>{activity.title}</h3>
                         </div>
-                        <ArrowRightIcon size={20} aria-hidden="true" />
+                        <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
                       </Link>
                     );
                   })}

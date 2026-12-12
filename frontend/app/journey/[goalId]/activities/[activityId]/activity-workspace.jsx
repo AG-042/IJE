@@ -17,7 +17,6 @@ import {
   CheckCircleIcon,
   CheckIcon,
   ClockIcon,
-  PlayIcon,
   SparkleIcon,
   XIcon,
 } from "../../../../components/icons";
@@ -244,12 +243,12 @@ export default function ActivityWorkspace({ goalId, activityId, startOnArrival =
               {completed ? (
                 <>
                   <span className="activity-hero-status"><CheckCircleIcon size={18} weight="fill" aria-hidden="true" /> Step complete</span>
-                  <Link className="primary-button" href={navigation.nextActivityId ? `${onwardHref}?start=1` : onwardHref} prefetch={false} ref={progressControlRef}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
+                  <Link className="primary-button" href={navigation.nextActivityId ? `${onwardHref}?start=1` : onwardHref} prefetch={false} ref={progressControlRef}>{onwardLabel}<ArrowRightIcon size={18} weight="bold" aria-hidden="true" /></Link>
                 </>
               ) : (
                 <button className="primary-button" type="button" ref={progressControlRef} disabled={progressPending} onClick={() => changeProgress(inProgress ? "complete" : "start")}>
-                  {inProgress ? <CheckCircleIcon size={18} aria-hidden="true" /> : <PlayIcon size={18} weight="fill" aria-hidden="true" />}
                   {progressPending ? "Saving…" : inProgress ? "Mark complete" : "Start activity"}
+                  {inProgress ? <CheckIcon size={18} weight="bold" aria-hidden="true" /> : <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />}
                 </button>
               )}
             </div>
@@ -296,7 +295,7 @@ export default function ActivityWorkspace({ goalId, activityId, startOnArrival =
 
         <nav className="activity-step-navigation" aria-label="Activity navigation">
           {navigation.previousActivityId ? <Link href={activityHref(navigation.previousActivityId)}><ArrowLeftIcon size={18} aria-hidden="true" /><span><small>Previous</small>Earlier activity</span></Link> : <span />}
-          {navigation.nextActivityId ? <Link href={activityHref(navigation.nextActivityId)}><span><small>Next</small>Next activity</span><ArrowRightIcon size={18} aria-hidden="true" /></Link> : null}
+          {navigation.nextActivityId ? <Link href={activityHref(navigation.nextActivityId)}><span><small>Next</small>Next activity</span><ArrowRightIcon size={18} weight="bold" aria-hidden="true" /></Link> : null}
         </nav>
       </main>
       <Dialog.Root open={Boolean(progressResult)} onOpenChange={(open) => { if (!open) setProgressResult(null); }}>
@@ -309,7 +308,7 @@ export default function ActivityWorkspace({ goalId, activityId, startOnArrival =
           }}>
             <div className="auth-dialog-heading">
               <Dialog.Title>{progressResult?.error ? "Couldn’t save progress" : progressResult?.action === "complete" ? "Step complete" : "Progress saved"}</Dialog.Title>
-              <Dialog.Close className="close-review" aria-label="Close progress message"><XIcon size={20} aria-hidden="true" /></Dialog.Close>
+              <Dialog.Close className="close-review" aria-label="Close progress message"><XIcon size={18} weight="bold" aria-hidden="true" /></Dialog.Close>
             </div>
             <Dialog.Description>
               {progressResult?.error || (progressResult?.action === "complete" ? "Your progress is saved. Move on when you’re ready." : "Your progress is saved.")}
@@ -323,8 +322,8 @@ export default function ActivityWorkspace({ goalId, activityId, startOnArrival =
                 </>
               ) : progressResult?.action === "complete" ? (
                 <>
-                  <Link className="primary-button" href={navigation.nextActivityId ? `${onwardHref}?start=1` : onwardHref} prefetch={false}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
-                  <Dialog.Close asChild><button className="secondary-button" type="button">Stay here</button></Dialog.Close>
+                  <Link className="primary-button" href={navigation.nextActivityId ? `${onwardHref}?start=1` : onwardHref} prefetch={false}>{onwardLabel}<ArrowRightIcon size={18} weight="bold" aria-hidden="true" /></Link>
+                  <Dialog.Close asChild><button className="secondary-button ije-stay" type="button">Stay here</button></Dialog.Close>
                 </>
               ) : (
                 null
