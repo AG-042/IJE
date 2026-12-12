@@ -11,6 +11,7 @@ from rest_framework.test import APITestCase
 from rest_framework.throttling import ScopedRateThrottle
 
 from accounts.models import User
+from accounts.pilot import PilotLimitReached
 
 from .models import Activity, Resource
 from .services.lesson_content import generate_activity_lesson, lesson_generation_context
@@ -397,6 +398,28 @@ class OpenAILessonProviderTests(TestCase):
         )
         self.generate(provider)
         self.assertEqual(len(responses.calls), 2)
+
+    def test_pilot_limit_prevents_provider_call(self):
+        provider, responses = self.provider([])
+        with patch(
+            "learning.services.lesson_generation.reserve_pilot_ai_call",
+            side_effect=PilotLimitReached(),
+        ):
+            with self.assertRaises(PilotLimitReached):
+                self.generate(provider)
+        self.assertEqual(responses.calls, [])
+
+    def test_pilot_reserves_again_before_retry(self):
+        invalid = self.response(parsed={"schema_version": "1.0"})
+        provider, responses = self.provider([invalid])
+        with patch(
+            "learning.services.lesson_generation.reserve_pilot_ai_call",
+            side_effect=[None, PilotLimitReached()],
+        ) as reserve:
+            with self.assertRaises(PilotLimitReached):
+                self.generate(provider)
+        self.assertEqual(reserve.call_count, 2)
+        self.assertEqual(len(responses.calls), 1)
 
     def test_repeated_invalid_output_fails_after_one_retry(self):
         invalid = self.response(parsed={"schema_version": "1.0"})
