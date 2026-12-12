@@ -1,19 +1,20 @@
 export const THEME_STORAGE_KEY = "ije-appearance";
 export const THEME_CHANGED_EVENT = "ije-appearance-change";
+const DARK_MEDIA = "(prefers-color-scheme: dark)";
 
 export function readThemePreference() {
   const preference = document.documentElement.getAttribute("data-theme");
-  return preference === "dark" || preference === "light" ? preference : "system";
+  return preference === "dark" || preference === "light"
+    ? preference
+    : window.matchMedia?.(DARK_MEDIA).matches ? "dark" : "light";
 }
 
 export function setThemePreference(preference) {
-  if (!["system", "light", "dark"].includes(preference)) return;
+  if (preference !== "light" && preference !== "dark") return;
   const root = document.documentElement;
-  if (preference === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", preference);
+  root.setAttribute("data-theme", preference);
   try {
-    if (preference === "system") localStorage.removeItem(THEME_STORAGE_KEY);
-    else localStorage.setItem(THEME_STORAGE_KEY, preference);
+    localStorage.setItem(THEME_STORAGE_KEY, preference);
   } catch {
     // The selected appearance still applies when browser storage is unavailable.
   }
@@ -31,9 +32,12 @@ export function subscribeToThemePreference(notify) {
     }
     notify();
   }
+  const media = window.matchMedia?.(DARK_MEDIA);
+  media?.addEventListener?.("change", notify);
   window.addEventListener("storage", storageChanged);
   window.addEventListener(THEME_CHANGED_EVENT, notify);
   return () => {
+    media?.removeEventListener?.("change", notify);
     window.removeEventListener("storage", storageChanged);
     window.removeEventListener(THEME_CHANGED_EVENT, notify);
   };

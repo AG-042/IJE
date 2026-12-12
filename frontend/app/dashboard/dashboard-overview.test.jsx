@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import DashboardOverview from "./dashboard-overview";
@@ -10,7 +10,8 @@ describe("DashboardOverview", () => {
   it("prioritizes recent active work and shows real progress totals", async () => {
     const provider = { load: vi.fn(async () => [goal("older", "2026-11-01"), goal("recent", "2026-11-06"), goal("finished", "2026-11-07", true)]) };
     render(<StrictMode><DashboardOverview provider={provider} /></StrictMode>);
-    expect(await screen.findByRole("heading", { name: "Small steps. New possibilities." })).toHaveFocus();
+    const heading = await screen.findByRole("heading", { name: "Small steps. New possibilities." });
+    await waitFor(() => expect(heading).toHaveFocus());
     const featured = screen.getByRole("region", { name: "Your next step" });
     expect(within(featured).getByRole("link", { name: /Continue journey/ })).toHaveAttribute("href", "/journey/recent");
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");

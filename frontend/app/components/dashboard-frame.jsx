@@ -51,7 +51,7 @@ function WorkspaceFrame({ children, pathname, authProvider, pilot }) {
     catch { setAccount((value) => ({ ...value, error: "Sign out didn’t finish. Please try again." })); setSigningOut(false); }
   }
 
-  function navigation() {
+  function navigation({ mobile = false } = {}) {
     return <>
       <IjeWordmark className="dashboard-brand" href="/dashboard" label="IJE dashboard" caption="Your learning studio" onClick={() => setMobileOpen(false)} />
       <p className="dashboard-nav-caption">YOUR SPACE</p>
@@ -60,6 +60,7 @@ function WorkspaceFrame({ children, pathname, authProvider, pilot }) {
           const active = href === "/dashboard" ? isOverview : !isOverview;
           return <Link key={href} href={href} className={active ? "is-active" : ""} aria-current={active ? (pathname === href ? "page" : "location") : undefined} onClick={() => setMobileOpen(false)}><Icon size={21} weight={active ? "duotone" : "regular"} aria-hidden="true" />{title}{active ? <span className="dashboard-nav-dot" /> : null}</Link>;
         })}
+        {mobile ? <Link href="/?new=1" onClick={() => setMobileOpen(false)}><PlusIcon size={18} weight="bold" aria-hidden="true" />New goal</Link> : null}
       </nav>
       <div className="dashboard-account">
         <span className="dashboard-avatar" aria-hidden="true">{(account.user?.first_name || account.user?.email || "I").slice(0, 1).toUpperCase()}</span>
@@ -76,7 +77,7 @@ function WorkspaceFrame({ children, pathname, authProvider, pilot }) {
       <header className="dashboard-topbar">
         <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
           <Dialog.Trigger asChild><button className="dashboard-menu" type="button" aria-label="Open navigation"><ListIcon size={18} weight="bold" aria-hidden="true" /></button></Dialog.Trigger>
-          <Dialog.Portal><Dialog.Overlay className="dashboard-mobile-overlay" /><Dialog.Content className="dashboard-mobile-nav" aria-describedby={undefined}><Dialog.Title className="sr-only">Your workspace</Dialog.Title><Dialog.Close className="dashboard-menu-close" aria-label="Close navigation"><XIcon size={23} aria-hidden="true" /></Dialog.Close>{navigation()}</Dialog.Content></Dialog.Portal>
+          <Dialog.Portal><Dialog.Overlay className="dashboard-mobile-overlay" /><Dialog.Content className="dashboard-mobile-nav" aria-describedby={undefined}><Dialog.Title className="sr-only">Your workspace</Dialog.Title><Dialog.Close className="dashboard-menu-close" aria-label="Close navigation"><XIcon size={23} aria-hidden="true" /></Dialog.Close>{navigation({ mobile: true })}</Dialog.Content></Dialog.Portal>
         </Dialog.Root>
         <IjeWordmark className="ije-mobile-brand" href="/dashboard" label="IJE overview" />
         <nav className="dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/dashboard">Your space</Link><CaretRightIcon size={14} aria-hidden="true" /><span aria-current="page">{label}</span></nav>

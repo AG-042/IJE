@@ -1,33 +1,22 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CaretDownIcon, MoonIcon, SunIcon, DesktopIcon } from "./icons";
-import {
-  readThemePreference,
-  setThemePreference,
-  subscribeToThemePreference,
-} from "./theme-preference";
-
-const serverPreference = () => "system";
+import { MoonIcon, SunIcon } from "./icons";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
+import { readThemePreference, setThemePreference, subscribeToThemePreference } from "./theme-preference";
 
 export default function ThemeSelect() {
-  const preference = useSyncExternalStore(
-    subscribeToThemePreference,
-    readThemePreference,
-    serverPreference,
-  );
-  const Icon = preference === "dark" ? MoonIcon : preference === "light" ? SunIcon : DesktopIcon;
+  const preference = useSyncExternalStore(subscribeToThemePreference, readThemePreference, () => "light");
 
   return (
-    <label className="theme-control">
-      <span className="sr-only">Appearance</span>
-      <Icon size={18} weight="regular" className="theme-control-icon" aria-hidden="true" />
-      <select value={preference} onChange={(event) => setThemePreference(event.target.value)}>
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-      <CaretDownIcon size={12} weight="bold" className="theme-control-caret" aria-hidden="true" />
-    </label>
+    <ToggleGroup className="theme-switch" aria-label="Appearance" type="single" value={preference}
+      onValueChange={(next) => { if (next) setThemePreference(next); }}>
+      <ToggleGroupItem value="light">
+        <SunIcon size={14} weight="regular" aria-hidden="true" />Light
+      </ToggleGroupItem>
+      <ToggleGroupItem value="dark">
+        <MoonIcon size={14} weight="regular" aria-hidden="true" />Dark
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }

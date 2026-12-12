@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import ThemeSelect from "./theme-select";
 import { THEME_STORAGE_KEY } from "./theme-preference";
@@ -15,26 +16,35 @@ afterEach(() => {
 });
 
 describe("appearance", () => {
-  it("applies and restores a manual theme, then returns control to the OS", () => {
+  it("shows only Light and Dark, never deselects both, and restores the chosen mode", () => {
     const first = render(<ThemeSelect />);
-    const appearance = screen.getByRole("combobox", { name: "Appearance" });
-    expect(appearance).toHaveValue("system");
+    expect(screen.getByRole("radiogroup", { name: "Appearance" })).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.queryByText("System")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
 
-    fireEvent.change(appearance, { target: { value: "dark" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
 
     first.unmount();
     render(<ThemeSelect />);
-    const restored = screen.getByRole("combobox", { name: "Appearance" });
-    expect(restored).toHaveValue("dark");
-
-    fireEvent.change(restored, { target: { value: "light" } });
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+  });
 
-    fireEvent.change(restored, { target: { value: "system" } });
-    expect(document.documentElement).not.toHaveAttribute("data-theme");
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+  it("supports arrow navigation and keyboard selection", async () => {
+    const user = userEvent.setup();
+    render(<ThemeSelect />);
+    await user.tab();
+    expect(screen.getByRole("radio", { name: "Light" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Dark" })).toHaveFocus();
+    await user.keyboard(" ");
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
   });
 });
