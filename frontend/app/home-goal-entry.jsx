@@ -183,7 +183,6 @@ export default function HomeGoalEntry({
               <button className="secondary-button" type="button" onClick={() => openAuth("register")}>Create account and save</button>
             ) : (
               <>
-                <Link className="secondary-button" href="/journeys">View all journeys</Link>
                 <button className="secondary-button" type="button" onClick={() => setShowNewGoal(true)}>Start another goal</button>
               </>
             )}

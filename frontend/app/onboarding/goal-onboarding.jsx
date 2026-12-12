@@ -762,7 +762,7 @@ export default function GoalOnboarding({
               </div>
               {goalError ? <p className="field-error" id="goal-error" role="alert">{goalError}</p> : null}
               <div className="question-actions question-actions-end">
-                <button className="primary-button" type="submit">That’s the spark <ArrowRightIcon size={18} aria-hidden="true" /></button>
+                <button className="primary-button" type="submit">Continue <ArrowRightIcon size={18} aria-hidden="true" /></button>
               </div>
             </form>
           </section>
@@ -794,7 +794,7 @@ export default function GoalOnboarding({
                 onSelect={selectOption}
               />
               <div className="question-actions question-actions-end">
-                <button className="primary-button" type="submit">Keep going <ArrowRightIcon size={18} aria-hidden="true" /></button>
+                <button className="primary-button" type="submit">Continue <ArrowRightIcon size={18} aria-hidden="true" /></button>
               </div>
             </form>
           </section>

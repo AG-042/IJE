@@ -65,7 +65,7 @@ export default function LessonCoach({ goalId, activityId, client = fetch }) {
     }
   }
 
-  return <section className="activity-lesson-panel lesson-coach" aria-labelledby="lesson-coach-heading">
+  return <section className="activity-lesson-panel lesson-coach" aria-busy={busy} aria-labelledby="lesson-coach-heading">
     <p className="prompt-kicker">Learn by doing</p>
     <h2 id="lesson-coach-heading">Your lesson coach</h2>
     {!thread ? (
@@ -84,6 +84,7 @@ export default function LessonCoach({ goalId, activityId, client = fetch }) {
         <ol>{thread.history.map(turn => <li key={turn.id}><p><strong>You</strong> {turn.learner}</p><CoachCard card={turn.coach} /></li>)}</ol>
       </details> : null}
       <div className="coach-current" aria-live="polite" aria-atomic="true"><CoachCard card={thread.card} /></div>
+      <div className="ije-work-status" role="status">{busy ? "Preparing your reply…" : ""}</div>
       {thread.closed ? <p>You’ve used the coaching turns in this preview. Your conversation is saved.</p> :
         <>
           {thread.card.choices?.length ? (
@@ -94,7 +95,7 @@ export default function LessonCoach({ goalId, activityId, client = fetch }) {
           ) : null}
           <form className="coach-form" onSubmit={event => { event.preventDefault(); send(message); }}>
             <label htmlFor="coach-input">Reply or ask a question</label>
-            <textarea id="coach-input" rows={2} maxLength={500} value={message}
+            <textarea id="coach-input" rows={2} disabled={busy} maxLength={500} value={message}
               aria-describedby="coach-hint"
               onChange={event => setMessage(event.target.value)} placeholder="What does that mean? I’m on my phone…" />
             <p id="coach-hint">Replies are saved in this journey. Leave out passwords and API keys.{thread.ai_help ? " Extra help may use OpenAI." : ""}</p>
@@ -102,7 +103,6 @@ export default function LessonCoach({ goalId, activityId, client = fetch }) {
             <button type="submit" className="primary-button" disabled={busy || !message.trim()}>
               Send reply
             </button>
-            {busy ? <p role="status">IJE is working on the next step…</p> : null}
           </form>
         </>
       }

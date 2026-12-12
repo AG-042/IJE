@@ -19,15 +19,15 @@ export default async function Home({ searchParams }) {
       <nav className="home-nav" aria-label="Primary navigation">
         <IjeWordmark />
         <div className="home-nav-actions">
-          <span className="home-nav-caption">YOUR LEARNING STUDIO</span>
+          <span className="home-nav-caption">LEARN STEP BY STEP</span>
           <ThemeSelect />
         </div>
       </nav>
 
       <section className="playground-hero" aria-labelledby="landing-title">
         <div className="hero-copy">
-          <p className="eyebrow"><span className="eyebrow-dot" /> Learn with direction</p>
-          <h1 id="landing-title">Learn something.<br /><span>Make it yours.</span></h1>
+          <p className="eyebrow"><span className="eyebrow-dot" /> Learn step by step</p>
+          <h1 id="landing-title">Know what to try.<br /><span>Take the next step.</span></h1>
           <p className="intro">
             Start with what you want to do. IJE turns it into a learning plan that
             fits your time and shows you what to try next.

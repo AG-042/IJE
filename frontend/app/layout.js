@@ -13,7 +13,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
-      <body><DashboardFrame>{children}</DashboardFrame></body>
+      <body><DashboardFrame pilot={process.env.IJE_INVITE_ONLY === "1"}>{children}</DashboardFrame></body>
     </html>
   );
 }

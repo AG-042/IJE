@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { XIcon } from "../components/icons";
 import {
@@ -38,6 +38,7 @@ export default function AuthDialog({
   const [pilotAccepted, setPilotAccepted] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
 
   const handleOpenChange = useCallback((nextOpen) => {
     if (!nextOpen) {
@@ -51,15 +52,18 @@ export default function AuthDialog({
   }, [initialMode, onOpenChange]);
 
   const finish = useCallback(async (request) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
-      const user = await request;
+      const user = await request();
       await onAuthenticated(user);
       handleOpenChange(false);
     } catch (requestError) {
       setError(errorMessage(requestError));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }, [handleOpenChange, onAuthenticated]);
@@ -68,7 +72,7 @@ export default function AuthDialog({
     event.preventDefault();
     if (pilot && mode === "register" && !pilotAccepted) return;
     finish(
-      mode === "signin"
+      () => mode === "signin"
         ? signInWithPassword({ email, password })
         : registerWithPassword({
             email, password, firstName,
@@ -80,7 +84,7 @@ export default function AuthDialog({
   }
 
   const handleGoogleCredential = useCallback((credential) => {
-    finish(signInWithGoogle(credential));
+    finish(() => signInWithGoogle(credential));
   }, [finish]);
 
   return (

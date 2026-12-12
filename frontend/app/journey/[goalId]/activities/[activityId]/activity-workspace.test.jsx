@@ -51,17 +51,23 @@ describe("ActivityWorkspace", () => {
     render(<ActivityWorkspace goalId="goal-1" activityId="activity-1" provider={provider} />);
     await user.click(await screen.findByRole("button", { name: "Start activity" }));
     expect(provider.progress).toHaveBeenLastCalledWith("goal-1", "activity-1", "start");
-    const started = await screen.findByRole("dialog", { name: "Activity started" });
-    expect(started).toHaveAccessibleDescription(/now in progress/);
-    await user.click(within(started).getByRole("button", { name: "Keep learning" }));
     const complete = await screen.findByRole("button", { name: "Mark complete" });
-    await waitFor(() => expect(complete).toHaveFocus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What you’ll do" })).toHaveFocus();
     await user.click(complete);
     expect(provider.progress).toHaveBeenLastCalledWith("goal-1", "activity-1", "complete");
     const finished = await screen.findByRole("dialog", { name: "Step complete" });
-    expect(within(finished).getByRole("link", { name: /Go to the next step/ })).toHaveAttribute("href", "/journey/goal-1/activities/activity-2");
+    expect(within(finished).getByRole("link", { name: /Go to the next step/ })).toHaveAttribute("href", "/journey/goal-1/activities/activity-2?start=1");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.getByRole("link", { name: "Go to the next step" })).toHaveFocus());
+  });
+
+  it("records just one start from the journey button, without a confirmation click", async () => {
+    const provider = { load: vi.fn(async () => detail()), progress: vi.fn(async () => detail("in_progress")), generateLesson: vi.fn(), createLessonRequestId: vi.fn() };
+    render(<StrictMode><ActivityWorkspace goalId="goal-1" activityId="activity-1" provider={provider} startOnArrival /></StrictMode>);
+    expect(await screen.findByRole("button", { name: "Mark complete" })).toBeEnabled();
+    expect(provider.progress).toHaveBeenCalledExactlyOnceWith("goal-1", "activity-1", "start");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("preserves the activity when a progress request fails and supports retry", async () => {

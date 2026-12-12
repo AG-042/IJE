@@ -5,7 +5,8 @@ export const metadata = {
   description: "Work through the next step in your IJE journey.",
 };
 
-export default async function ActivityPage({ params }) {
+export default async function ActivityPage({ params, searchParams }) {
   const { goalId, activityId } = await params;
-  return <ActivityWorkspace goalId={goalId} activityId={activityId} />;
+  const query = await searchParams;
+  return <ActivityWorkspace key={`${goalId}/${activityId}`} goalId={goalId} activityId={activityId} startOnArrival={query?.start === "1"} />;
 }

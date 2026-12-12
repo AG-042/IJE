@@ -35,14 +35,23 @@ describe("JourneyWorkspace", () => {
     expect(screen.getByText("Complete")).toBeInTheDocument();
     expect(screen.getByText("Current step")).toBeInTheDocument();
     expect(screen.getByText("Up next")).toBeInTheDocument();
+    expect(screen.queryByText("Deploy it.")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Continue journey/ })).toHaveAttribute("href", "/journey/goal-1/activities/activity-2");
     expect(screen.getByRole("link", { name: /Verify the launch/ })).toHaveAttribute("href", "/journey/goal-1/activities/activity-3");
+  });
+
+  it("starts the first unstarted lesson from the single journey action", async () => {
+    const milestone = JOURNEY.milestones[0];
+    const active = { ...milestone.activities[1], progress: { ...milestone.activities[1].progress, status: "not_started" } };
+    const unstarted = { ...JOURNEY, milestones: [{ ...milestone, activities: [milestone.activities[0], active, milestone.activities[2]] }] };
+    render(<JourneyWorkspace goalId="goal-1" provider={{ load: async () => unstarted }} />);
+    expect(await screen.findByRole("link", { name: "Start lesson" })).toHaveAttribute("href", "/journey/goal-1/activities/activity-2?start=1");
   });
 
   it("shows a completion celebration with no continue action", async () => {
     const complete = { ...JOURNEY, progress: { completedActivities: 3, totalActivities: 3, percentComplete: 100, isComplete: true, currentActivityId: null } };
     render(<JourneyWorkspace goalId="goal-1" provider={{ load: vi.fn(async () => complete) }} />);
-    expect(await screen.findByText("This whole route is yours now.")).toBeInTheDocument();
+    expect(await screen.findByText("You finished this journey.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Continue journey/ })).not.toBeInTheDocument();
   });
 

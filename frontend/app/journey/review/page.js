@@ -1,4 +1,4 @@
-import JourneyReview from "./journey-review";
+import { RoutedJourneyReview } from "./journey-review";
 
 export const metadata = {
   title: "Review your game plan | IJE",
@@ -9,5 +9,5 @@ export default async function JourneyReviewPage({ searchParams }) {
   const params = await searchParams;
   const goalId = typeof params?.goal === "string" ? params.goal : "";
   const startGeneration = params?.start === "1";
-  return <JourneyReview goalId={goalId} startGeneration={startGeneration} />;
+  return <RoutedJourneyReview goalId={goalId} startGeneration={startGeneration} />;
 }

@@ -17,7 +17,7 @@ const LINKS = [
   { href: "/journeys", label: "My journeys", icon: BooksIcon },
 ];
 
-function WorkspaceFrame({ children, pathname, authProvider }) {
+function WorkspaceFrame({ children, pathname, authProvider, pilot }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [account, setAccount] = useState({ loading: true, user: null, error: null });
@@ -61,7 +61,6 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
           return <Link key={href} href={href} className={active ? "is-active" : ""} aria-current={active ? (pathname === href ? "page" : "location") : undefined} onClick={() => setMobileOpen(false)}><Icon size={21} weight={active ? "duotone" : "regular"} aria-hidden="true" />{title}{active ? <span className="dashboard-nav-dot" /> : null}</Link>;
         })}
       </nav>
-      <div className="dashboard-new-idea"><span className="dashboard-idea-symbol" aria-hidden="true">✳</span><strong>Try something new</strong><p>Start a separate journey without losing your progress.</p><Link href="/?new=1" onClick={() => setMobileOpen(false)}><PlusIcon size={17} aria-hidden="true" />Start a new goal</Link></div>
       <div className="dashboard-account">
         <span className="dashboard-avatar" aria-hidden="true">{(account.user?.first_name || account.user?.email || "I").slice(0, 1).toUpperCase()}</span>
         <div><strong>{account.user?.first_name || "Your creative space"}</strong><span>{account.user ? "Keep exploring" : "Make yourself at home"}</span></div>
@@ -79,6 +78,7 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
           <Dialog.Trigger asChild><button className="dashboard-menu" type="button" aria-label="Open navigation"><ListIcon size={24} aria-hidden="true" /></button></Dialog.Trigger>
           <Dialog.Portal><Dialog.Overlay className="dashboard-mobile-overlay" /><Dialog.Content className="dashboard-mobile-nav" aria-describedby={undefined}><Dialog.Title className="sr-only">Your workspace</Dialog.Title><Dialog.Close className="dashboard-menu-close" aria-label="Close navigation"><XIcon size={23} aria-hidden="true" /></Dialog.Close>{navigation()}</Dialog.Content></Dialog.Portal>
         </Dialog.Root>
+        <IjeWordmark className="ije-mobile-brand" href="/dashboard" label="IJE overview" />
         <nav className="dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/dashboard">Your space</Link><CaretRightIcon size={14} aria-hidden="true" /><span aria-current="page">{label}</span></nav>
         <div className="dashboard-topbar-actions">
           <ThemeSelect />
@@ -89,13 +89,13 @@ function WorkspaceFrame({ children, pathname, authProvider }) {
         {account.loading ? <main className="dashboard-gate"><IjeCompanion expression="thinking" /><h1>Opening your space…</h1><p role="status">Checking your session.</p></main> : !account.user ? <main className="dashboard-gate"><IjeCompanion expression="curious" /><p className="prompt-kicker">A place for your possibilities</p><h1>Pick up where curiosity left you.</h1><p>Sign in to find your journeys, saved plans, and progress.</p>{account.error ? <p role="alert">{account.error}</p> : null}<div className="dashboard-gate-actions">{account.error ? <button className="secondary-button" onClick={retrySession}>Try again</button> : null}<button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in to your space</button><Link href="/">Back to IJE</Link></div></main> : <>{account.error ? <p className="dashboard-account-error" role="alert">{account.error}</p> : null}{children}</>}
       </div>
     </div>
-    <AuthDialog open={authOpen} onOpenChange={setAuthOpen} onAuthenticated={async (user) => { setAccount({ loading: false, user, error: null }); router.refresh(); }} description="Your journeys and progress will be right here." />
+    <AuthDialog pilot={pilot} open={authOpen} onOpenChange={setAuthOpen} onAuthenticated={async (user) => { setAccount({ loading: false, user, error: null }); router.refresh(); }} description="Your journeys and progress will be right here." />
   </div>;
 }
 
-export default function DashboardFrame({ children, authProvider = AUTH }) {
+export default function DashboardFrame({ children, authProvider = AUTH, pilot = false }) {
   const pathname = usePathname();
   const inWorkspace = pathname === "/dashboard" || pathname === "/journeys" || pathname?.startsWith("/journey/");
   if (!inWorkspace) return children;
-  return <WorkspaceFrame pathname={pathname} authProvider={authProvider}>{children}</WorkspaceFrame>;
+  return <WorkspaceFrame pathname={pathname} authProvider={authProvider} pilot={pilot}>{children}</WorkspaceFrame>;
 }

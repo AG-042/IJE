@@ -102,7 +102,7 @@ export default function JourneysLibrary({ provider = DEFAULT_PROVIDER }) {
         </section>
 
         {enriched.length ? <>
-          <div className="dashboard-library-tools"><div className="journeys-filter" role="group" aria-label="Filter journeys">{FILTERS.map((item) => <button className={filter === item.key ? "journeys-filter-active" : ""} type="button" aria-pressed={filter === item.key} onClick={() => setFilter(item.key)} key={item.key}>{item.label}</button>)}</div><label className="dashboard-search"><MagnifyingGlassIcon size={18} aria-hidden="true" /><span className="sr-only">Search journeys</span><input type="search" placeholder="Find a spark…" value={query} onChange={(event) => setQuery(event.target.value)} /></label></div>
+          <div className="dashboard-library-tools"><div className="journeys-filter" role="group" aria-label="Filter journeys">{FILTERS.map((item) => <button className={filter === item.key ? "journeys-filter-active" : ""} type="button" aria-pressed={filter === item.key} onClick={() => setFilter(item.key)} key={item.key}>{item.label}</button>)}</div><label className="dashboard-search"><MagnifyingGlassIcon size={18} aria-hidden="true" /><span className="sr-only">Search journeys</span><input type="search" placeholder="Search journeys" value={query} onChange={(event) => setQuery(event.target.value)} /></label></div>
           <p className="sr-only" role="status">{visible.length} {visible.length === 1 ? "journey" : "journeys"} found.</p>
           {visible.length ? <section className="journeys-grid" aria-live="polite" aria-label="Your journeys">{visible.map((goal) => {
             const copy = STATE_COPY[goal.viewState];

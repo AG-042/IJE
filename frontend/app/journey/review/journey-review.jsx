@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 
 import IjeCompanion from "../../components/ije-companion";
@@ -72,7 +74,7 @@ function MilestoneSummary({ milestone, goalId, active }) {
   );
 }
 
-export default function JourneyReview({ goalId, startGeneration = false, provider = DEFAULT_PROVIDER }) {
+export default function JourneyReview({ goalId, startGeneration = false, provider = DEFAULT_PROVIDER, onActivated }) {
   const [curriculum, setCurriculum] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -80,11 +82,14 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [selectionBusy, setSelectionBusy] = useState(false);
   const [retryAvailable, setRetryAvailable] = useState(false);
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const requestBusy = useRef(false);
   const lastGenerationRef = useRef(null);
   const initializationRef = useRef(null);
   const initializationKeyRef = useRef(null);
   const titleRef = useRef(null);
   const confirmationRef = useRef(null);
+  const switchTrigger = useRef(null);
 
   const selected = curriculum?.plan.selectedVersion;
   const active = selected && curriculum.plan.activeVersionId === selected.id;
@@ -149,6 +154,8 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
   }, [status, selected?.id]);
 
   async function runGeneration(request, retrying = false) {
+    if (requestBusy.current) return;
+    requestBusy.current = true;
     lastGenerationRef.current = request;
     setRetryAvailable(true);
     setError("");
@@ -163,7 +170,7 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
     } catch (generationError) {
       setError(generationError.message);
       setStatus("failed");
-    }
+    } finally { requestBusy.current = false; }
   }
 
   function retryGeneration() {
@@ -195,16 +202,20 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
   }
 
   async function activateSelected() {
+    if (requestBusy.current) return;
+    requestBusy.current = true;
+    setConfirmSwitch(false);
     setError("");
     setStatus("activating");
     try {
       const activated = await provider.activate(goalId, selected.id);
       setCurriculum(activated);
       setStatus("active");
+      onActivated?.(`/journey/${encodeURIComponent(goalId)}`);
     } catch (activationError) {
       setError(activationError.message);
       setStatus("ready");
-    }
+    } finally { requestBusy.current = false; }
   }
 
   if (status === "loading" || status === "generating" || status === "retrying") {
@@ -230,7 +241,7 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
     <div className="journey-review-page">
       <header className="journey-review-nav">
         <Link className="dashboard-context-link" href="/journeys">My journeys</Link>
-        <label className="version-select-label">
+          {curriculum.plan.versions.length > 1 ? <label className="version-select-label">
           <span>Plan version</span>
           <select value={selected.id} onChange={selectVersion} disabled={selectionBusy}>
             {curriculum.plan.versions.map((version) => (
@@ -239,7 +250,7 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
               </option>
             ))}
           </select>
-        </label>
+        </label> : null}
       </header>
 
       <main className="journey-review-main">
@@ -253,6 +264,17 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
             </div>
             <h1 ref={titleRef} tabIndex={-1}>{selected.title}</h1>
             <p>{selected.summary}</p>
+            <div className="ije-plan-actions">
+              {!active ? <button className="primary-button" type="button" ref={switchTrigger} disabled={status === "activating" || selectionBusy} onClick={() => curriculum.plan.activeVersionId ? setConfirmSwitch(true) : activateSelected()}>
+                {status === "activating" ? "Activating…" : curriculum.plan.activeVersionId ? "Switch to this plan" : "Use this plan"}<ArrowRightIcon size={18} aria-hidden="true" />
+              </button> : null}
+              <button className="secondary-button" type="button" disabled={status === "activating"} aria-expanded={adjustOpen} onClick={() => setAdjustOpen(open => !open)}><PencilSimpleIcon size={17} aria-hidden="true" />Adjust this plan</button>
+            </div>
+            {adjustOpen ? <form className="adjust-plan-form" onSubmit={submitAdjustment}>
+              <label htmlFor="change-request">What would you like to change?</label>
+              <textarea id="change-request" rows={3} maxLength={1000} value={changeRequest} onChange={event => setChangeRequest(event.target.value)} placeholder="For example, fit the plan into two weeks." required />
+              <button className="primary-button" type="submit" disabled={!changeRequest.trim()}>Create a new version</button>
+            </form> : null}
           </div>
           <IjeCompanion expression={active || status === "active" ? "excited" : "curious"} />
         </section>
@@ -283,35 +305,28 @@ export default function JourneyReview({ goalId, startGeneration = false, provide
           ))}
         </section>
 
-        <section className="journey-decision-card" aria-labelledby="plan-decision-title">
-          <IjeCompanion expression={active ? "excited" : "peek"} />
-          <div>
-            <p className="prompt-kicker">You’re in control</p>
-            <h2 id="plan-decision-title">{active ? "This route is ready when you are." : "Does this route feel like yours?"}</h2>
-            <p>{active ? "You can activate a different retained version at any time." : "Approve this version, or ask IJE to sketch another pass."}</p>
-            <div className="journey-decision-actions">
-              {!active ? (
-                <button className="primary-button" type="button" onClick={activateSelected} disabled={status === "activating"}>
-                  {status === "activating" ? "Activating…" : "Use this plan"}<ArrowRightIcon size={18} aria-hidden="true" />
-                </button>
-              ) : null}
-              <button className="secondary-button" type="button" onClick={() => setAdjustOpen((current) => !current)} aria-expanded={adjustOpen}>
-                <PencilSimpleIcon size={17} aria-hidden="true" /> Adjust this plan
-              </button>
-            </div>
-            {adjustOpen ? (
-              <form className="adjust-plan-form" onSubmit={submitAdjustment}>
-                <label htmlFor="change-request">What would you like to change? <span>Optional</span></label>
-                <textarea id="change-request" rows={3} maxLength={1000} value={changeRequest} onChange={(event) => setChangeRequest(event.target.value)} placeholder="For example, make it more project-based or fit it into two weeks." />
-                <button className="primary-button" type="submit">Sketch another version</button>
-              </form>
-            ) : null}
-          </div>
-        </section>
       </main>
+      <Dialog.Root open={confirmSwitch} onOpenChange={setConfirmSwitch}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="review-backdrop" />
+          <Dialog.Content className="auth-dialog" onCloseAutoFocus={event => { event.preventDefault(); (switchTrigger.current || titleRef.current)?.focus(); }}>
+            <Dialog.Title>Switch the active plan?</Dialog.Title>
+            <Dialog.Description>The old plan and its progress will be kept. Your journey will open on this version instead.</Dialog.Description>
+            <div className="activity-result-actions">
+              <Dialog.Close asChild><button type="button" className="secondary-button">Keep current plan</button></Dialog.Close>
+              <button className="primary-button" type="button" onClick={activateSelected}>Switch plan</button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <p className="journey-live-status sr-only" role="status" aria-live="polite">
         {selectionBusy ? "Loading the selected version." : status === "active" ? "Plan activated." : "Plan ready for review."}
       </p>
     </div>
   );
+}
+
+export function RoutedJourneyReview(props) {
+  const router = useRouter();
+  return <JourneyReview {...props} onActivated={href => router.replace(href)} />;
 }

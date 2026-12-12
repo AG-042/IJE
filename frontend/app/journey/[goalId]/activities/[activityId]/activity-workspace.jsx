@@ -8,6 +8,8 @@ import remarkGfm from "remark-gfm";
 
 import ScreenshotFeedback from "./screenshot-feedback";
 import LessonCoach from "./lesson-coach";
+import TrimDiagram, { isFiveSecondTrim } from "./trim-diagram";
+import StepProgress from "../../../../components/step-progress";
 import IjeCompanion from "../../../../components/ije-companion";
 import {
   ArrowLeftIcon,
@@ -38,7 +40,7 @@ function LessonReading({ compact, children, onOpen }) {
   return compact ? <details className="coach-reading" onToggle={event => { if (event.currentTarget.open) onOpen?.(); }}><summary>Lesson notes</summary>{children}</details> : children;
 }
 
-export default function ActivityWorkspace({ goalId, activityId, provider = DEFAULT_PROVIDER }) {
+export default function ActivityWorkspace({ goalId, activityId, startOnArrival = false, provider = DEFAULT_PROVIDER }) {
   const [detail, setDetail] = useState(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState(null);
@@ -47,6 +49,9 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
   const [announcement, setAnnouncement] = useState("");
   const [progressPending, setProgressPending] = useState(false);
   const [progressResult, setProgressResult] = useState(null);
+  const progressRequestPending = useRef(false);
+  const autoStartHandled = useRef(false);
+  const taskRef = useRef(null);
   const progressControlRef = useRef(null);
   const titleRef = useRef(null);
   const lessonTitleRef = useRef(null);
@@ -165,7 +170,9 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
     }
   }, [lessonStatus, detail?.activity.lesson?.available, progressResult, progressPending]);
 
-  async function changeProgress(action) {
+  async function changeProgress(action, { focus = true } = {}) {
+    if (progressRequestPending.current) return;
+    progressRequestPending.current = true;
     setProgressPending(true);
     setProgressResult(null);
     try {
@@ -178,13 +185,31 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
           resources: updated.activity.lesson?.available ? updated.activity.resources : current.activity.resources,
         },
       }));
-      setProgressResult({ action });
+      if (action === "complete") setProgressResult({ action });
+      else {
+        setAnnouncement("Activity started. Your progress is saved.");
+        if (focus) taskRef.current?.focus();
+      }
     } catch (requestError) {
       setProgressResult({ action, error: requestError.message || "Your progress hasn’t changed. Please try again." });
     } finally {
+      progressRequestPending.current = false;
       setProgressPending(false);
     }
   }
+
+  useEffect(() => {
+    if (!startOnArrival || !detail || autoStartHandled.current) return;
+    autoStartHandled.current = true;
+    if (new URLSearchParams(window.location.search).get("start") === "1") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("start");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    if (detail.activity.progress.status === "not_started") queueMicrotask(() => { void changeProgress("start", { focus: false }); });
+    // A Start navigation records one start for this keyed activity. In-page retry stays explicit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail, startOnArrival]);
 
   if (status === "loading") {
     return <main className="journey-workspace-state"><IjeCompanion expression="thinking" /><p className="prompt-kicker">One step at a time</p><h1>Opening this activity…</h1><span className="sr-only" role="status">Activity loading.</span></main>;
@@ -199,6 +224,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
   const activityHref = (id) => `/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(id)}`;
   const lesson = activity.lesson || { available: false, content: null };
   const resources = activity.resources || [];
+  const progress = detail.journey.progress;
   const onwardHref = navigation.nextActivityId ? activityHref(navigation.nextActivityId) : `/journey/${encodeURIComponent(goalId)}`;
   const onwardLabel = navigation.nextActivityId ? "Go to the next step" : "See completed journey";
 
@@ -218,7 +244,7 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
               {completed ? (
                 <>
                   <span className="activity-hero-status"><CheckCircleIcon size={18} weight="fill" aria-hidden="true" /> Step complete</span>
-                  <Link className="primary-button" href={onwardHref} ref={progressControlRef}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
+                  <Link className="primary-button" href={navigation.nextActivityId ? `${onwardHref}?start=1` : onwardHref} prefetch={false} ref={progressControlRef}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
                 </>
               ) : (
                 <button className="primary-button" type="button" ref={progressControlRef} disabled={progressPending} onClick={() => changeProgress(inProgress ? "complete" : "start")}>
@@ -228,15 +254,14 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
               )}
             </div>
           </div>
-          <IjeCompanion expression={completed ? "excited" : inProgress ? "curious" : "peek"} />
         </section>
 
         <div className="activity-brief-layout">
           <article className="activity-action-brief">
-            {activity.lessonCoach ? <LessonCoach key={activityId} goalId={goalId} activityId={activityId} /> : null}
-            <p className="prompt-kicker">Your action brief</p>
-            <h2>What you’ll do</h2>
+            <h2 ref={taskRef} tabIndex={-1}>What you’ll do</h2>
             <p className="activity-instructions">{activity.instructions}</p>
+            {isFiveSecondTrim(activity) ? <TrimDiagram /> : null}
+            {activity.lessonCoach ? <LessonCoach key={activityId} goalId={goalId} activityId={activityId} /> : null}
             <LessonReading compact={activity.lessonCoach} onOpen={() => { if (lessonStatus === "idle") beginLessonGeneration(detail); }}>
             <section className="activity-lesson-panel" aria-labelledby="activity-lesson-title">
               {lesson.available ? <>
@@ -283,12 +308,13 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
             (control && !control.disabled ? control : titleRef.current)?.focus();
           }}>
             <div className="auth-dialog-heading">
-              <Dialog.Title>{progressResult?.error ? "Couldn’t save progress" : progressResult?.action === "complete" ? "Step complete" : "Activity started"}</Dialog.Title>
+              <Dialog.Title>{progressResult?.error ? "Couldn’t save progress" : progressResult?.action === "complete" ? "Step complete" : "Progress saved"}</Dialog.Title>
               <Dialog.Close className="close-review" aria-label="Close progress message"><XIcon size={20} aria-hidden="true" /></Dialog.Close>
             </div>
             <Dialog.Description>
-              {progressResult?.error || (progressResult?.action === "complete" ? "Your progress is saved. Move on when you’re ready." : "This step is now in progress. You can come back to it anytime.")}
+              {progressResult?.error || (progressResult?.action === "complete" ? "Your progress is saved. Move on when you’re ready." : "Your progress is saved.")}
             </Dialog.Description>
+            {!progressResult?.error && progressResult?.action === "complete" ? <StepProgress completed={progress.completedActivities} total={progress.totalActivities} animate /> : null}
             <div className="activity-result-actions">
               {progressResult?.error ? (
                 <>
@@ -297,11 +323,11 @@ export default function ActivityWorkspace({ goalId, activityId, provider = DEFAU
                 </>
               ) : progressResult?.action === "complete" ? (
                 <>
-                  <Link className="primary-button" href={onwardHref}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
+                  <Link className="primary-button" href={navigation.nextActivityId ? `${onwardHref}?start=1` : onwardHref} prefetch={false}>{onwardLabel}<ArrowRightIcon size={18} aria-hidden="true" /></Link>
                   <Dialog.Close asChild><button className="secondary-button" type="button">Stay here</button></Dialog.Close>
                 </>
               ) : (
-                <Dialog.Close asChild><button className="primary-button" type="button">Keep learning</button></Dialog.Close>
+                null
               )}
             </div>
           </Dialog.Content>

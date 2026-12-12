@@ -3,29 +3,23 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import StepProgress from "../../components/step-progress";
 import IjeCompanion from "../../components/ije-companion";
 import {
   ArrowRightIcon,
   CheckCircleIcon,
-  ClockIcon,
   PlayIcon,
-  SparkleIcon,
-  TrophyIcon,
 } from "../../components/icons";
 import { loadJourney } from "../journey-provider";
 
 const DEFAULT_PROVIDER = { load: loadJourney };
-const KIND_LABELS = { lesson: "Explore", practice: "Practice", project: "Make", assessment: "Reflect" };
 const STATUS_LABELS = { not_started: "Up next", in_progress: "In progress", completed: "Complete" };
 
 function JourneyLoading() {
   return (
     <main className="journey-workspace-state" aria-labelledby="workspace-loading-title">
-      <IjeCompanion expression="thinking" />
-      <p className="prompt-kicker">Finding your place</p>
-      <h1 id="workspace-loading-title">Opening your journey…</h1>
-      <div className="thinking-line" aria-hidden="true"><span /><span /><span /></div>
-      <span className="sr-only" role="status">Your active journey is loading.</span>
+      <h1 id="workspace-loading-title">Your journey</h1>
+      <p className="ije-work-status" role="status">Loading milestones…</p>
     </main>
   );
 }
@@ -94,6 +88,9 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
   }
 
   const { progress } = journey;
+  const currentActivity = journey.milestones.flatMap(({ activities }) => activities).find(({ id }) => id === progress.currentActivityId);
+  const nextTitle = currentActivity?.title;
+  const startsCurrent = currentActivity?.progress.status === "not_started";
   const currentHref = progress.currentActivityId
     ? `/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(progress.currentActivityId)}`
     : null;
@@ -103,7 +100,6 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
       <header className="journey-workspace-nav">
         <Link className="dashboard-context-link" href="/journeys">My journeys</Link>
         <div>
-          <span>{progress.completedActivities} of {progress.totalActivities} activities</span>
           <Link href={`/journey/review?goal=${encodeURIComponent(goalId)}`}>Review plan</Link>
         </div>
       </header>
@@ -111,34 +107,24 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
       <main className="journey-workspace-main">
         <section className="journey-workspace-hero">
           <div>
-            <p className="prompt-kicker">Your creative route</p>
+            <p className="prompt-kicker">Your journey</p>
             <h1 ref={titleRef} tabIndex={-1}>{journey.title}</h1>
-            <p>{journey.summary}</p>
             {currentHref ? (
-              <Link className="primary-button journey-continue" href={currentHref}>
+              <Link className="primary-button journey-continue" href={startsCurrent ? `${currentHref}?start=1` : currentHref} prefetch={false}>
                 <PlayIcon size={18} weight="fill" aria-hidden="true" />
-                {progress.completedActivities || progress.currentActivityId ? "Continue journey" : "Start the first step"}
+                {startsCurrent ? "Start lesson" : "Continue journey"}
               </Link>
             ) : null}
+            {nextTitle ? <small className="ije-current-destination">Next: {nextTitle}</small> : null}
           </div>
-          <IjeCompanion expression={progress.isComplete ? "excited" : "curious"} />
         </section>
 
-        <section className="journey-progress-card" aria-labelledby="journey-progress-title">
-          <div>
-            <span className="journey-progress-icon" aria-hidden="true">{progress.isComplete ? <TrophyIcon size={23} weight="duotone" /> : <SparkleIcon size={23} weight="duotone" />}</span>
-            <div><p className="prompt-kicker">{progress.isComplete ? "Route complete" : "Your momentum"}</p><h2 id="journey-progress-title">{progress.percentComplete}% explored</h2></div>
-          </div>
-          <div className="journey-progress-track" role="progressbar" aria-valuenow={progress.percentComplete} aria-valuemin="0" aria-valuemax="100" aria-label="Journey completion">
-            <span style={{ width: `${progress.percentComplete}%` }} />
-          </div>
-          <p>{progress.isComplete ? "You’ve completed every activity in this game plan." : `${progress.completedActivities} complete · ${progress.totalActivities - progress.completedActivities} still to explore`}</p>
-        </section>
+        <StepProgress completed={progress.completedActivities} total={progress.totalActivities} />
 
         {progress.isComplete ? (
           <section className="journey-complete-banner" role="status">
             <IjeCompanion expression="excited" />
-            <div><p className="prompt-kicker">Look what you made possible</p><h2>This whole route is yours now.</h2><p>You can revisit any activity, reflect on what worked, or shape a new direction when curiosity calls.</p></div>
+            <div><p className="prompt-kicker">Look what you made possible</p><h2>You finished this journey.</h2><p>You can revisit any step below.</p></div>
           </section>
         ) : null}
 
@@ -146,17 +132,16 @@ export default function JourneyWorkspace({ goalId, provider = DEFAULT_PROVIDER }
           <section className="workspace-milestones" aria-label="Journey milestones">
             {journey.milestones.map((milestone) => (
               <section className="workspace-milestone" key={milestone.id}>
-                <header><span>{String(milestone.position).padStart(2, "0")}</span><div><p className="prompt-kicker">Stage {milestone.position}</p><h2>{milestone.title}</h2><p>{milestone.objective}</p></div></header>
+                <header><span>{String(milestone.position).padStart(2, "0")}</span><div><h2>{milestone.title}</h2></div></header>
                 <div className="workspace-activity-list">
                   {milestone.activities.map((activity) => {
                     const state = activity.progress.isCurrent && activity.progress.status !== "completed" ? "current" : activity.progress.status;
                     return (
-                      <Link className={`workspace-activity-card workspace-activity-${state}`} href={`/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(activity.id)}`} key={activity.id}>
+                      <Link className={`workspace-activity-card workspace-activity-${state}`} href={state === "current" && startsCurrent ? `${currentHref}?start=1` : `/journey/${encodeURIComponent(goalId)}/activities/${encodeURIComponent(activity.id)}`} prefetch={false} key={activity.id}>
                         <span className="workspace-activity-marker" aria-hidden="true">{activity.progress.status === "completed" ? <CheckCircleIcon size={26} weight="fill" /> : activity.position}</span>
                         <div className="workspace-activity-copy">
-                          <div><span className={`activity-kind activity-kind-${activity.kind}`}>{KIND_LABELS[activity.kind] || activity.kind}</span><span className={`workspace-status workspace-status-${state}`}>{state === "current" ? "Current step" : STATUS_LABELS[state]}</span></div>
-                          <h3>{activity.title}</h3><p>{activity.objective}</p>
-                          {activity.estimatedMinutes ? <small><ClockIcon size={15} aria-hidden="true" /> {activity.estimatedMinutes} min</small> : null}
+                          <div><span className={`workspace-status workspace-status-${state}`}>{state === "current" ? "Current step" : STATUS_LABELS[state]}</span></div>
+                          <h3>{activity.title}</h3>
                         </div>
                         <ArrowRightIcon size={20} aria-hidden="true" />
                       </Link>

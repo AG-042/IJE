@@ -120,7 +120,7 @@ describe("JourneyReview", () => {
     await user.click(screen.getByRole("button", { name: /Adjust this plan/ }));
     const note = screen.getByLabelText(/What would you like to change/);
     await user.type(note, "More visual exercises");
-    await user.click(screen.getByRole("button", { name: "Sketch another version" }));
+    await user.click(screen.getByRole("button", { name: "Create a new version" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("A temporary sketching problem");
     expect(screen.getByLabelText(/What would you like to change/)).toHaveValue("More visual exercises");
@@ -155,4 +155,29 @@ describe("JourneyReview", () => {
     expect(screen.queryByText("Complete the practice")).not.toBeInTheDocument();
     expect(provider.activate).toHaveBeenCalledWith("goal-1", "version-1");
   });
+  it("navigates to the journey from a newly generated plan with one activation", async () => {
+    const missing = Object.assign(new Error("No plan"), { status: 404 });
+    const provider = createProvider({ load: vi.fn().mockRejectedValueOnce(missing) });
+    const onActivated = vi.fn();
+    const user = userEvent.setup();
+    render(<JourneyReview goalId="goal-1" provider={provider} startGeneration onActivated={onActivated} />);
+    await user.click(await screen.findByRole("button", { name: "Use this plan" }));
+    expect(onActivated).toHaveBeenCalledExactlyOnceWith("/journey/goal-1");
+    expect(provider.activate).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before replacing an active version and leaves it active on cancel", async () => {
+    const user = userEvent.setup();
+    const withActive = { ...CURRICULUM, plan: { ...CURRICULUM.plan, activeVersionId: "older" } };
+    const provider = createProvider({ load: vi.fn(async () => withActive) });
+    render(<JourneyReview goalId="goal-1" provider={provider} />);
+    await user.click(await screen.findByRole("button", { name: "Switch to this plan" }));
+    expect(screen.getByRole("dialog", { name: "Switch the active plan?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep current plan" }));
+    expect(provider.activate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Switch to this plan" }));
+    await user.click(screen.getByRole("button", { name: "Switch plan" }));
+    expect(provider.activate).toHaveBeenCalledExactlyOnceWith("goal-1", "version-1");
+  });
+
 });
