@@ -409,18 +409,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 }
 .theme-switch .ui-toggle-group-item {
   display: inline-flex;
+  width: 44px;
   min-height: 44px;
   align-items: center;
   justify-content: center;
-  gap: .3rem;
-  padding: 0 .62rem;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
   color: var(--ink-soft);
-  font-size: .76rem;
-  font-weight: 700;
-  white-space: nowrap;
   cursor: pointer;
 }
 .theme-switch .ui-toggle-group-item[data-state="on"] {
@@ -441,6 +438,5 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .dashboard-topbar .ije-mobile-brand .wordmark-symbol { width: 25px; height: 25px; }
 }
 @media(max-width: 350px) {
-  .theme-switch .ui-toggle-group-item { padding-inline: .46rem; }
   .home-nav-caption { display: none; }
 }

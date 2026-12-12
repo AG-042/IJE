@@ -20,6 +20,8 @@ describe("appearance", () => {
     const first = render(<ThemeSelect />);
     expect(screen.getByRole("radiogroup", { name: "Appearance" })).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.queryByText("Light")).not.toBeInTheDocument();
+    expect(screen.queryByText("Dark")).not.toBeInTheDocument();
     expect(screen.queryByText("System")).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
 

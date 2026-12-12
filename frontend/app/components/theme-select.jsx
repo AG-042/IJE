@@ -11,11 +11,11 @@ export default function ThemeSelect() {
   return (
     <ToggleGroup className="theme-switch" aria-label="Appearance" type="single" value={preference}
       onValueChange={(next) => { if (next) setThemePreference(next); }}>
-      <ToggleGroupItem value="light">
-        <SunIcon size={14} weight="regular" aria-hidden="true" />Light
+      <ToggleGroupItem value="light" aria-label="Light">
+        <SunIcon size={19} weight="regular" aria-hidden="true" />
       </ToggleGroupItem>
-      <ToggleGroupItem value="dark">
-        <MoonIcon size={14} weight="regular" aria-hidden="true" />Dark
+      <ToggleGroupItem value="dark" aria-label="Dark">
+        <MoonIcon size={19} weight="regular" aria-hidden="true" />
       </ToggleGroupItem>
     </ToggleGroup>
   );
