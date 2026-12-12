@@ -218,6 +218,9 @@ class OpenAILessonGenerationProvider:
         started = time.monotonic()
         last_validation = None
         for attempt in range(2):
+            # Count each provider request, including retries. Allow the pilot's
+            # 429 to propagate without treating it as an OpenAI failure.
+            reserve_pilot_ai_call()
             response = None
             try:
                 response = self.client.responses.parse(
